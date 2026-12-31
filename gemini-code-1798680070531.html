@@ -1,0 +1,2166 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>言語治療遊戲樂園</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Rounded, child-friendly Traditional Chinese & Latin -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FFF9F0',
+            paper: '#FFFDF8',
+            paperWarm: '#FFF4E2',
+            softBrown: '#8C6248',
+            inkSoft: '#4A3A31',
+            pastelPink: '#FFD6DC',
+            pastelMint: '#D7F3E3',
+            pastelSky: '#D6ECFA',
+            pastelButter: '#FFF1B8',
+            pastelLavender: '#E6DDF7',
+            peach: '#FFBE98'
+          },
+          fontFamily: {
+            sans: ['"Fredoka"', '"Noto Sans TC"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body {
+      background-color: #FFF9F0;
+      background-image:
+        radial-gradient(#F3E5D0 1.2px, transparent 1.2px),
+        radial-gradient(#F3E5D0 1.2px, #FFF9F0 1.2px);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+      color: #4A3A31;
+      overflow-x: hidden;
+    }
+
+    /* Soft tactile buttons (Irasutoya / storybook feel) */
+    .btn-soft {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+      box-shadow: 0 5px 0 rgba(140, 98, 72, 0.18), 0 8px 16px rgba(140, 98, 72, 0.08);
+    }
+    .btn-soft:active {
+      transform: translateY(3px) scale(0.98);
+      box-shadow: 0 2px 0 rgba(140, 98, 72, 0.18);
+    }
+
+    /* Subtle animations */
+    @keyframes popIn {
+      0% { transform: scale(0.75) translateY(14px); opacity: 0; }
+      70% { transform: scale(1.04) translateY(-2px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-4deg); }
+      75% { transform: rotate(4deg); }
+    }
+    @keyframes swayGentle {
+      0%, 100% { transform: rotate(-2.2deg); }
+      50% { transform: rotate(2.2deg); }
+    }
+    @keyframes customerLeave {
+      0% { transform: translateX(0) scale(1); opacity: 1; }
+      35% { transform: translateY(-10px) scale(1.05); opacity: 1; }
+      100% { transform: translateX(120%) scale(0.9); opacity: 0; }
+    }
+    @keyframes sparklePop {
+      0% { transform: scale(0) rotate(0deg); opacity: 0; }
+      50% { transform: scale(1.2) rotate(18deg); opacity: 1; }
+      100% { transform: scale(0.9) rotate(36deg); opacity: 0; }
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(244, 114, 182, 0.5); }
+      70% { box-shadow: 0 0 0 14px rgba(244, 114, 182, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(244, 114, 182, 0); }
+    }
+
+    .anim-pop { animation: popIn 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .anim-float { animation: floatSlow 2.6s ease-in-out infinite; }
+    .anim-wiggle { animation: wiggle 0.5s ease-in-out; }
+    .anim-sway { animation: swayGentle 3.2s ease-in-out infinite; transform-origin: top center; }
+    .anim-leave { animation: customerLeave 0.65s ease-in forwards; }
+    .anim-sparkle { animation: sparklePop 1.1s ease-in-out infinite; }
+    .anim-mic { animation: pulseRing 1.4s infinite; }
+
+    /* Soft hint glow */
+    .hint-glow {
+      box-shadow: 0 0 0 5px #FCD34D, 0 0 22px rgba(251, 191, 36, 0.75) !important;
+      animation: wiggle 0.8s ease-in-out infinite;
+    }
+
+    /* Hide scrollbar cleanly on mobile/iPad */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Hidden SVG Filter for Irasutoya-style soft textured crayon/paper feel -->
+  <!-- Use zero-size positioning instead of display:none so iPad Safari renders SVG filters properly -->
+  <svg style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true">
+    <defs>
+      <filter id="paperTexture" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Global Top Navigation Header -->
+  <header class="sticky top-0 z-[60] bg-paper/95 backdrop-blur-md border-b-2 border-[#EFE3D0] px-4 py-3 sm:px-6">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+      <!-- Home / Logo -->
+      <button id="btn-home" class="flex items-center gap-2.5 text-left group focus:outline-none">
+        <div class="w-11 h-11 rounded-2xl bg-pastelButter flex items-center justify-center shadow-sm border-2 border-[#F3DC86] group-active:scale-95 transition">
+          <svg width="28" height="28" viewBox="0 0 64 64" filter="url(#paperTexture)">
+            <circle cx="32" cy="34" r="22" fill="#FFB5A7"/>
+            <circle cx="24" cy="30" r="3" fill="#4A3A31"/>
+            <circle cx="40" cy="30" r="3" fill="#4A3A31"/>
+            <ellipse cx="19" cy="36" rx="4" ry="2.5" fill="#FF8FA3" opacity="0.7"/>
+            <ellipse cx="45" cy="36" rx="4" ry="2.5" fill="#FF8FA3" opacity="0.7"/>
+            <path d="M25 40 Q32 48 39 40" stroke="#4A3A31" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M22 14 L26 8 L32 13 L38 8 L42 14" stroke="#F59E0B" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-black text-inkSoft leading-tight">言語治療遊戲樂園</h1>
+          <p class="text-xs font-bold text-softBrown/75 hidden sm:block">語言・發音・口肌・聲線</p>
+        </div>
+      </button>
+
+      <!-- Right Controls: Back Button, Manual Refresh Button, and Sound Toggle -->
+      <div class="flex items-center gap-2">
+        <button id="btn-back-hub" class="hidden btn-soft bg-pastelSky text-inkSoft font-bold px-4 py-2 rounded-2xl text-sm sm:text-base border-2 border-[#B3DAF2] flex items-center gap-1.5">
+          <span>🏠</span><span class="hidden sm:inline">返回主頁</span>
+        </button>
+        <button id="btn-refresh" class="btn-soft bg-pastelLavender text-inkSoft font-bold px-3.5 py-2 rounded-2xl text-sm sm:text-base border-2 border-[#C8B6EA] flex items-center gap-1.5" aria-label="更新應用程式" title="更新至最新版本">
+          <span>🔄</span><span class="hidden sm:inline">更新</span>
+        </button>
+        <button id="btn-mute" class="btn-soft bg-paperWarm text-inkSoft font-bold px-3.5 py-2 rounded-2xl text-sm sm:text-base border-2 border-[#EEDCC0] flex items-center gap-1.5" aria-label="聲音開關">
+          <span id="mute-icon">🔊</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App Container -->
+  <main id="app-root" class="flex-1 w-full max-w-5xl mx-auto px-4 py-5 sm:px-6 sm:py-7 flex flex-col">
+    <!-- Dynamic views injected here -->
+  </main>
+
+  <!-- Global Message Toast (Never uses alert/confirm) -->
+  <div id="toast-box" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300">
+    <div id="toast-content" class="bg-inkSoft text-white font-bold px-6 py-3 rounded-full shadow-xl text-base sm:text-lg flex items-center gap-2"></div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. SOUND ENGINE (Web Audio API - No external audio files required)
+     *************************************************************************/
+    const Sound = {
+      ctx: null,
+      muted: false,
+      ensure() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      tone(freq, dur = 0.14, type = 'sine', vol = 0.18, delay = 0) {
+        if (this.muted) return;
+        try {
+          this.ensure();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.03);
+        } catch (e) {}
+      },
+      pop() { this.tone(520, 0.09, 'triangle', 0.16); },
+      tap() { this.tone(420, 0.07, 'sine', 0.14); },
+      correct() {
+        this.tone(523.25, 0.14, 'triangle', 0.18, 0);
+        this.tone(659.25, 0.14, 'triangle', 0.18, 0.09);
+        this.tone(783.99, 0.24, 'triangle', 0.2, 0.18);
+      },
+      wrong() {
+        this.tone(240, 0.18, 'sawtooth', 0.08, 0);
+        this.tone(195, 0.26, 'sawtooth', 0.08, 0.12);
+      },
+      win() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          this.tone(f, 0.26, 'triangle', 0.2, i * 0.11);
+        });
+      }
+    };
+
+    /*************************************************************************
+     * 2. TOAST HELPER
+     *************************************************************************/
+    let toastTimer = null;
+    function showToast(msg, duration = 1800) {
+      const box = document.getElementById('toast-box');
+      const content = document.getElementById('toast-content');
+      content.innerHTML = msg;
+      box.classList.remove('opacity-0', 'translate-y-4');
+      box.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.remove('opacity-100', 'translate-y-0');
+        box.classList.add('opacity-0', 'translate-y-4');
+      }, duration);
+    }
+
+    /*************************************************************************
+     * 3. UTILITY: FISHER-YATES SHUFFLE
+     *************************************************************************/
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /*************************************************************************
+     * 4. IRASUTOYA-INSPIRED SOFT CONCRETE INLINE SVG ART LIBRARY
+     *    (No harsh black outlines, warm textured shapes, instantly concrete)
+     *************************************************************************/
+    const Art = {
+      // ---- 6 Distinct Animal Customers for the Restaurant Game ----
+      animal(type, mood = 'happy', size = 124) {
+        const mouth = mood === 'excited'
+          ? `<path d="M51 70 Q60 82 69 70 Z" fill="#E06D6D"/>`
+          : `<path d="M52 69 Q60 76 68 69" stroke="#6B4C3B" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+        const eyes = mood === 'excited'
+          ? `<path d="M41 56 Q46 49 51 56" stroke="#4A3A31" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+             <path d="M69 56 Q74 49 79 56" stroke="#4A3A31" stroke-width="3.2" fill="none" stroke-linecap="round"/>`
+          : `<circle cx="46" cy="56" r="4" fill="#4A3A31"/>
+             <circle cx="74" cy="56" r="4" fill="#4A3A31"/>
+             <circle cx="44.5" cy="54.5" r="1.3" fill="#FFF"/>
+             <circle cx="72.5" cy="54.5" r="1.3" fill="#FFF"/>`;
+
+        const inner = {
+          bear: `
+            <circle cx="32" cy="30" r="14" fill="#C49065"/>
+            <circle cx="32" cy="30" r="7" fill="#EBC8A4"/>
+            <circle cx="88" cy="30" r="14" fill="#C49065"/>
+            <circle cx="88" cy="30" r="7" fill="#EBC8A4"/>
+            <ellipse cx="60" cy="60" rx="38" ry="34" fill="#C49065"/>
+            <ellipse cx="60" cy="69" rx="17" ry="13" fill="#F6DFC2"/>
+            <ellipse cx="60" cy="64" rx="6" ry="4.5" fill="#5C3D2E"/>
+            <ellipse cx="36" cy="66" rx="7" ry="4" fill="#F4A7A7" opacity="0.55"/>
+            <ellipse cx="84" cy="66" rx="7" ry="4" fill="#F4A7A7" opacity="0.55"/>
+            ${eyes}${mouth}
+          `,
+          rabbit: `
+            <ellipse cx="42" cy="24" rx="10" ry="22" transform="rotate(-8 42 24)" fill="#F9F2EC"/>
+            <ellipse cx="42" cy="25" rx="5" ry="14" transform="rotate(-8 42 25)" fill="#F8C6CE"/>
+            <ellipse cx="78" cy="24" rx="10" ry="22" transform="rotate(8 78 24)" fill="#F9F2EC"/>
+            <ellipse cx="78" cy="25" rx="5" ry="14" transform="rotate(8 78 25)" fill="#F8C6CE"/>
+            <ellipse cx="60" cy="64" rx="36" ry="31" fill="#F9F2EC"/>
+            <ellipse cx="60" cy="66" rx="5" ry="3.8" fill="#F29DAA"/>
+            <ellipse cx="35" cy="68" rx="7.5" ry="4.5" fill="#F9B8C2" opacity="0.6"/>
+            <ellipse cx="85" cy="68" rx="7.5" ry="4.5" fill="#F9B8C2" opacity="0.6"/>
+            ${eyes}${mouth}
+          `,
+          dog: `
+            <ellipse cx="26" cy="54" rx="12" ry="24" transform="rotate(14 26 54)" fill="#B87E52"/>
+            <ellipse cx="94" cy="54" rx="12" ry="24" transform="rotate(-14 94 54)" fill="#B87E52"/>
+            <ellipse cx="60" cy="60" rx="35" ry="33" fill="#E3B182"/>
+            <ellipse cx="60" cy="68" rx="18" ry="14" fill="#FFF3E0"/>
+            <ellipse cx="60" cy="63" rx="6.5" ry="4.5" fill="#4E342E"/>
+            <ellipse cx="36" cy="65" rx="6.5" ry="4" fill="#F4A7A7" opacity="0.5"/>
+            <ellipse cx="84" cy="65" rx="6.5" ry="4" fill="#F4A7A7" opacity="0.5"/>
+            ${eyes}${mouth}
+          `,
+          pig: `
+            <polygon points="28,44 24,20 46,32" fill="#F9BAC2"/>
+            <polygon points="92,44 96,20 74,32" fill="#F9BAC2"/>
+            <ellipse cx="60" cy="62" rx="37" ry="32" fill="#F9C6CE"/>
+            <ellipse cx="60" cy="68" rx="15" ry="11" fill="#F5A3B0"/>
+            <circle cx="54" cy="68" r="2.8" fill="#8C525C"/>
+            <circle cx="66" cy="68" r="2.8" fill="#8C525C"/>
+            <ellipse cx="34" cy="66" rx="7" ry="4" fill="#F492A2" opacity="0.55"/>
+            <ellipse cx="86" cy="66" rx="7" ry="4" fill="#F492A2" opacity="0.55"/>
+            ${eyes}
+          `,
+          frog: `
+            <circle cx="38" cy="36" r="16" fill="#9ED49B"/>
+            <circle cx="82" cy="36" r="16" fill="#9ED49B"/>
+            <ellipse cx="60" cy="64" rx="40" ry="29" fill="#9ED49B"/>
+            <ellipse cx="60" cy="70" rx="28" ry="17" fill="#D5F0CE"/>
+            <ellipse cx="32" cy="66" rx="7" ry="4" fill="#F4A7B5" opacity="0.6"/>
+            <ellipse cx="88" cy="66" rx="7" ry="4" fill="#F4A7B5" opacity="0.6"/>
+            <circle cx="38" cy="36" r="4.5" fill="#4A3A31"/>
+            <circle cx="82" cy="36" r="4.5" fill="#4A3A31"/>
+            <circle cx="36.5" cy="34.5" r="1.5" fill="#FFF"/>
+            <circle cx="80.5" cy="34.5" r="1.5" fill="#FFF"/>
+            ${mouth}
+          `,
+          duck: `
+            <path d="M54 26 Q60 12 66 26" fill="#FCD667"/>
+            <ellipse cx="60" cy="62" rx="34" ry="32" fill="#FDE28A"/>
+            <ellipse cx="60" cy="70" rx="16" ry="9" fill="#F5A64A"/>
+            <ellipse cx="36" cy="64" rx="6.5" ry="4" fill="#F6B0A4" opacity="0.65"/>
+            <ellipse cx="84" cy="64" rx="6.5" ry="4" fill="#F6B0A4" opacity="0.65"/>
+            ${eyes}
+          `
+        };
+
+        return `<svg width="${size}" height="${size}" viewBox="0 0 120 110" filter="url(#paperTexture)" class="drop-shadow-sm">${inner[type] || inner.bear}</svg>`;
+      },
+
+      // ---- Cats for the Feeding Cat Game (Brown / Black / Ginger) ----
+      cat(color, mood = 'idle', size = 155) {
+        const palettes = {
+          brown:  { main: '#A8744F', dark: '#7D5132', ear: '#E8B8A2', stripe: '#7D5132' },
+          black:  { main: '#4A4645', dark: '#2E2A29', ear: '#D9A7AD', stripe: '#33302F' },
+          ginger: { main: '#E89B54', dark: '#C47632', ear: '#F7C9C0', stripe: '#C47632' }
+        };
+        const p = palettes[color] || palettes.ginger;
+        const eyeColor = color === 'black' ? '#FDE68A' : '#3E2F28';
+
+        let eyes, mouth;
+        if (mood === 'happy') {
+          eyes = `<path d="M40 58 Q46 49 52 58" stroke="${eyeColor}" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+                  <path d="M68 58 Q74 49 80 58" stroke="${eyeColor}" stroke-width="3.6" fill="none" stroke-linecap="round"/>`;
+          mouth = `<path d="M51 71 Q60 82 69 71 Z" fill="#E87A88"/>`;
+        } else if (mood === 'sad') {
+          eyes = `<circle cx="46" cy="58" r="4.5" fill="${eyeColor}"/>
+                  <circle cx="74" cy="58" r="4.5" fill="${eyeColor}"/>
+                  <path d="M39 50 L50 53" stroke="${eyeColor}" stroke-width="2.8" stroke-linecap="round"/>
+                  <path d="M81 50 L70 53" stroke="${eyeColor}" stroke-width="2.8" stroke-linecap="round"/>
+                  <ellipse cx="42" cy="66" rx="2.6" ry="4.5" fill="#7DD3FC"/>`;
+          mouth = `<path d="M52 76 Q60 69 68 76" stroke="${color === 'black' ? '#F3E5D8' : '#5A4035'}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+        } else {
+          eyes = `<circle cx="46" cy="58" r="4.8" fill="${eyeColor}"/>
+                  <circle cx="74" cy="58" r="4.8" fill="${eyeColor}"/>
+                  <circle cx="44.5" cy="56.2" r="1.5" fill="#FFF"/>
+                  <circle cx="72.5" cy="56.2" r="1.5" fill="#FFF"/>`;
+          mouth = `<path d="M53 71 Q57 76 60 72 Q63 76 67 71" stroke="${color === 'black' ? '#F3E5D8' : '#5A4035'}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+        }
+
+        return `<svg width="${size}" height="${size}" viewBox="0 0 120 120" filter="url(#paperTexture)" class="drop-shadow-md">
+          <path d="M88 98 Q112 88 106 66" stroke="${p.main}" stroke-width="11" fill="none" stroke-linecap="round"/>
+          <ellipse cx="60" cy="96" rx="34" ry="20" fill="${p.main}"/>
+          <ellipse cx="60" cy="100" rx="20" ry="13" fill="#FFF6EA" opacity="0.88"/>
+          <polygon points="24,48 28,16 52,36" fill="${p.main}"/>
+          <polygon points="30,43 32,24 46,36" fill="${p.ear}"/>
+          <polygon points="96,48 92,16 68,36" fill="${p.main}"/>
+          <polygon points="90,43 88,24 74,36" fill="${p.ear}"/>
+          <ellipse cx="60" cy="59" rx="39" ry="33" fill="${p.main}"/>
+          <path d="M52 29 L53 38 M60 27 L60 39 M68 29 L67 38" stroke="${p.stripe}" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+          <ellipse cx="34" cy="67" rx="7" ry="4" fill="#F4A7B5" opacity="0.5"/>
+          <ellipse cx="86" cy="67" rx="7" ry="4" fill="#F4A7B5" opacity="0.5"/>
+          <ellipse cx="60" cy="65" rx="4.5" ry="3.2" fill="#F29DAA"/>
+          <line x1="16" y1="62" x2="31" y2="65" stroke="#FFF6EA" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+          <line x1="17" y1="71" x2="31" y2="70" stroke="#FFF6EA" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+          <line x1="104" y1="62" x2="89" y2="65" stroke="#FFF6EA" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+          <line x1="103" y1="71" x2="89" y2="70" stroke="#FFF6EA" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+          ${eyes}${mouth}
+          <ellipse cx="44" cy="110" rx="10" ry="6" fill="#FFF6EA"/>
+          <ellipse cx="76" cy="110" rx="10" ry="6" fill="#FFF6EA"/>
+        </svg>`;
+      },
+
+      // ---- Family Characters for Hanging Clothes Game (father / mother / brother) ----
+      familyChar(role, mood = 'idle', size = 140) {
+        const skin = '#FCE0C4';
+        const blush = '#F4A7A7';
+        const eyeColor = '#4A3A31';
+
+        const eyes = mood === 'happy'
+          ? `<path d="M44 50 Q49 43 54 50" stroke="${eyeColor}" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+             <path d="M66 50 Q71 43 76 50" stroke="${eyeColor}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`
+          : mood === 'sad'
+          ? `<circle cx="49" cy="50" r="3.6" fill="${eyeColor}"/>
+             <circle cx="71" cy="50" r="3.6" fill="${eyeColor}"/>
+             <path d="M44 43 L53 46" stroke="${eyeColor}" stroke-width="2.4" stroke-linecap="round"/>
+             <path d="M76 43 L67 46" stroke="${eyeColor}" stroke-width="2.4" stroke-linecap="round"/>`
+          : `<circle cx="49" cy="50" r="3.6" fill="${eyeColor}"/>
+             <circle cx="71" cy="50" r="3.6" fill="${eyeColor}"/>
+             <circle cx="47.8" cy="48.8" r="1.2" fill="#FFF"/>
+             <circle cx="69.8" cy="48.8" r="1.2" fill="#FFF"/>`;
+
+        const mouth = mood === 'happy'
+          ? `<path d="M52 60 Q60 70 68 60 Z" fill="#E87A88"/>`
+          : mood === 'sad'
+          ? `<path d="M53 64 Q60 58 67 64" stroke="${eyeColor}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`
+          : `<path d="M53 60 Q60 66 67 60" stroke="${eyeColor}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+
+        let hair = '', body = '', accessory = '';
+        if (role === 'father') {
+          hair = `<path d="M34 46 Q32 22 60 22 Q88 22 86 46 Q80 34 60 34 Q40 34 34 46 Z" fill="#4A3A31"/>`;
+          body = `
+            <path d="M32 126 L36 82 Q60 72 84 82 L88 126 Z" fill="#7FB5D9"/>
+            <path d="M48 79 L60 92 L72 79" fill="#E6F4FE"/>
+            <rect x="38" y="122" width="44" height="16" rx="4" fill="#5A6E82"/>
+          `;
+          accessory = `<circle cx="49" cy="50" r="8" fill="none" stroke="#6B5A4E" stroke-width="2.2"/>
+                       <circle cx="71" cy="50" r="8" fill="none" stroke="#6B5A4E" stroke-width="2.2"/>
+                       <line x1="57" y1="50" x2="63" y2="50" stroke="#6B5A4E" stroke-width="2.2"/>`;
+        } else if (role === 'mother') {
+          hair = `<path d="M30 56 Q26 18 60 18 Q94 18 90 56 L94 82 Q60 88 26 82 Z" fill="#5A4035"/>`;
+          body = `
+            <path d="M34 126 L40 82 Q60 72 80 82 L86 126 Z" fill="#F4A6B8"/>
+            <path d="M44 92 L76 92 L80 128 L40 128 Z" fill="#FFF8EC"/>
+            <path d="M44 92 Q60 86 76 92" stroke="#E88B9E" stroke-width="3" fill="none"/>
+          `;
+          accessory = `<circle cx="60" cy="78" r="3" fill="#FFF"/>`;
+        } else {
+          hair = `<path d="M34 48 Q30 22 60 20 Q90 22 86 48 Q78 30 62 34 Q46 30 34 48 Z" fill="#634737"/>
+                  <path d="M52 22 L58 14 L64 22" fill="#634737"/>`;
+          body = `
+            <path d="M38 126 L42 84 Q60 74 78 84 L82 126 Z" fill="#8CD4A9"/>
+            <path d="M50 81 L60 90 L70 81" stroke="#FCD34D" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <rect x="42" y="122" width="36" height="16" rx="4" fill="#6B8E9B"/>
+          `;
+        }
+
+        return `<svg width="${size}" height="${Math.round(size * 1.12)}" viewBox="0 0 120 138" filter="url(#paperTexture)" class="drop-shadow-md">
+          ${role === 'mother' ? hair : ''}
+          ${body}
+          <rect x="53" y="68" width="14" height="14" rx="4" fill="${skin}"/>
+          <circle cx="34" cy="52" r="6" fill="${skin}"/>
+          <circle cx="86" cy="52" r="6" fill="${skin}"/>
+          <ellipse cx="60" cy="49" rx="26" ry="25" fill="${skin}"/>
+          ${role !== 'mother' ? hair : ''}
+          ${role === 'mother' ? `<path d="M35 44 Q52 25 85 44 Q72 20 35 44 Z" fill="#5A4035"/>` : ''}
+          <ellipse cx="42" cy="57" rx="5" ry="3" fill="${blush}" opacity="0.65"/>
+          <ellipse cx="78" cy="57" rx="5" ry="3" fill="${blush}" opacity="0.65"/>
+          ${eyes}${mouth}${accessory}
+        </svg>`;
+      },
+
+      // ---- Clothing Icons (Standalone for Picture Card) ----
+      garment(type = 'pants', size = 76) {
+        const wrap = (inner) => `<svg width="${size}" height="${size}" viewBox="0 0 90 90" filter="url(#paperTexture)" class="drop-shadow-sm">${inner}</svg>`;
+        const items = {
+          pants: wrap(`
+            <path d="M22 14 L68 14 L74 78 L50 78 L45 38 L40 78 L16 78 Z" fill="#60A5FA" stroke="#3B82F6" stroke-width="2.5" stroke-linejoin="round"/>
+            <rect x="22" y="14" width="46" height="10" rx="2" fill="#3B82F6"/>
+            <line x1="45" y1="24" x2="45" y2="38" stroke="#93C5FD" stroke-width="2.5"/>
+          `),
+          shirt: wrap(`
+            <path d="M28 16 L62 16 L80 34 L68 46 L62 38 L62 76 L28 76 L28 38 L22 46 L10 34 Z" fill="#F9A8D4" stroke="#EC4899" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M36 16 Q45 28 54 16" fill="#FCE7F3" stroke="#EC4899" stroke-width="2"/>
+          `),
+          dress: wrap(`
+            <path d="M34 14 L56 14 L60 36 L78 78 L12 78 L30 36 Z" fill="#FDE047" stroke="#EAB308" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M36 14 Q45 24 54 14" fill="#FEF9C3"/>
+            <rect x="30" y="34" width="30" height="6" rx="3" fill="#F97316"/>
+          `),
+          shorts: wrap(`
+            <path d="M20 20 L70 20 L76 62 L50 62 L45 42 L40 62 L14 62 Z" fill="#6EE7B7" stroke="#10B981" stroke-width="2.5" stroke-linejoin="round"/>
+            <rect x="20" y="20" width="50" height="9" rx="2" fill="#10B981"/>
+          `),
+          jacket: wrap(`
+            <path d="M26 16 L64 16 L82 40 L70 50 L62 38 L62 76 L28 76 L28 38 L20 50 L8 40 Z" fill="#C4B5FD" stroke="#8B5CF6" stroke-width="2.5" stroke-linejoin="round"/>
+            <line x1="45" y1="16" x2="45" y2="76" stroke="#8B5CF6" stroke-width="2.5"/>
+          `)
+        };
+        return items[type] || items.pants;
+      },
+
+      // ---- Realistic Garment ON A HANGER Hooked Over the Rack Bar ----
+      hangingGarment(type = 'pants', size = 76) {
+        const isBottom = (type === 'pants' || type === 'shorts');
+        const hangerSvg = isBottom
+          ? `
+            <!-- Metal hook curved over the bar -->
+            <path d="M45 6 C45 0 53 0 53 6 C53 11 45 12 45 18" stroke="#64748B" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+            <!-- Wooden clip bar for pants/shorts -->
+            <rect x="20" y="22" width="50" height="6" rx="3" fill="#B57E56" stroke="#7D5132" stroke-width="1.5"/>
+            <path d="M45 17 L24 23 M45 17 L66 23" stroke="#94A3B8" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+            <!-- Two cute clothespin clips -->
+            <rect x="24" y="20" width="7" height="14" rx="2" fill="#F59E0B" stroke="#B45309" stroke-width="1.2"/>
+            <rect x="59" y="20" width="7" height="14" rx="2" fill="#F59E0B" stroke="#B45309" stroke-width="1.2"/>
+          `
+          : `
+            <!-- Metal hook curved over the bar -->
+            <path d="M45 6 C45 0 53 0 53 6 C53 11 45 12 45 18" stroke="#64748B" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+            <!-- Triangular wooden shoulder hanger -->
+            <path d="M45 18 L18 33 Q45 36 72 33 Z" fill="#C98A55" stroke="#8C5D3C" stroke-width="2" stroke-linejoin="round"/>
+          `;
+
+        const clothPaths = {
+          pants: `
+            <path d="M24 30 L66 30 L72 94 L49 94 L45 54 L41 94 L18 94 Z" fill="#60A5FA" stroke="#2563EB" stroke-width="2.4" stroke-linejoin="round"/>
+            <rect x="24" y="30" width="42" height="9" rx="2" fill="#3B82F6"/>
+            <line x1="45" y1="39" x2="45" y2="54" stroke="#93C5FD" stroke-width="2.2"/>
+          `,
+          shorts: `
+            <path d="M23 30 L67 30 L72 72 L49 72 L45 53 L41 72 L18 72 Z" fill="#6EE7B7" stroke="#059669" stroke-width="2.4" stroke-linejoin="round"/>
+            <rect x="23" y="30" width="44" height="8" rx="2" fill="#10B981"/>
+          `,
+          shirt: `
+            <path d="M30 29 L60 29 L78 46 L68 57 L62 49 L62 88 L28 88 L28 49 L22 57 L12 46 Z" fill="#F9A8D4" stroke="#DB2777" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M37 29 Q45 39 53 29" fill="#FCE7F3" stroke="#DB2777" stroke-width="2"/>
+          `,
+          dress: `
+            <path d="M34 29 L56 29 L60 50 L78 92 L12 92 L30 50 Z" fill="#FDE047" stroke="#CA8A04" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M37 29 Q45 38 53 29" fill="#FEF9C3"/>
+            <rect x="30" y="48" width="30" height="6" rx="3" fill="#F97316"/>
+          `,
+          jacket: `
+            <path d="M28 29 L62 29 L80 51 L69 61 L62 50 L62 88 L28 88 L28 50 L21 61 L10 51 Z" fill="#C4B5FD" stroke="#7C3AED" stroke-width="2.4" stroke-linejoin="round"/>
+            <line x1="45" y1="29" x2="45" y2="88" stroke="#7C3AED" stroke-width="2.4"/>
+          `
+        };
+
+        return `<svg width="${size}" height="${Math.round(size * 1.18)}" viewBox="0 0 90 106" filter="url(#paperTexture)" class="drop-shadow-sm">
+          ${hangerSvg}
+          ${clothPaths[type] || clothPaths.pants}
+        </svg>`;
+      },
+
+      // ---- Full Woven Laundry Basket SVG (Clickable Trigger for /f/ Game) ----
+      laundryBasket(isEmpty = false, size = 148) {
+        return `<svg width="${size}" height="${Math.round(size * 0.78)}" viewBox="0 0 160 124" filter="url(#paperTexture)" class="drop-shadow-md">
+          <!-- Ground shadow -->
+          <ellipse cx="80" cy="112" rx="64" ry="9" fill="#3F6212" opacity="0.22"/>
+          ${!isEmpty ? `
+            <!-- Overflowing pile of colorful folded/rumpled clothes inside basket -->
+            <ellipse cx="52" cy="46" rx="28" ry="18" transform="rotate(-14 52 46)" fill="#F9A8D4" stroke="#DB2777" stroke-width="2.2"/>
+            <ellipse cx="106" cy="44" rx="26" ry="17" transform="rotate(12 106 44)" fill="#FDE047" stroke="#CA8A04" stroke-width="2.2"/>
+            <path d="M54 52 Q80 18 108 52 Z" fill="#60A5FA" stroke="#2563EB" stroke-width="2.4"/>
+            <rect x="64" y="34" width="32" height="7" rx="3" fill="#3B82F6"/>
+          ` : `
+            <!-- Hollow empty basket interior -->
+            <ellipse cx="80" cy="54" rx="58" ry="14" fill="#9A7B65"/>
+          `}
+          <!-- Basket rim -->
+          <path d="M16 52 Q80 66 144 52 L144 62 Q80 76 16 62 Z" fill="#D99B52" stroke="#8C5D3C" stroke-width="2.5"/>
+          <!-- Basket body -->
+          <path d="M22 60 Q80 74 138 60 L126 106 Q80 116 34 106 Z" fill="#E8B878" stroke="#8C5D3C" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- Woven diamond/crosshatch lines -->
+          <line x1="38" y1="68" x2="46" y2="106" stroke="#C98A55" stroke-width="3" stroke-linecap="round"/>
+          <line x1="60" y1="71" x2="64" y2="109" stroke="#C98A55" stroke-width="3" stroke-linecap="round"/>
+          <line x1="80" y1="72" x2="80" y2="111" stroke="#C98A55" stroke-width="3" stroke-linecap="round"/>
+          <line x1="100" y1="71" x2="96" y2="109" stroke="#C98A55" stroke-width="3" stroke-linecap="round"/>
+          <line x1="122" y1="68" x2="114" y2="106" stroke="#C98A55" stroke-width="3" stroke-linecap="round"/>
+          <path d="M27 80 Q80 92 133 80" stroke="#C98A55" stroke-width="3" fill="none"/>
+          <path d="M31 95 Q80 106 129 95" stroke="#C98A55" stroke-width="3" fill="none"/>
+          <!-- Side handles -->
+          <path d="M20 55 Q8 55 12 68 Q16 76 26 72" stroke="#B57E56" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <path d="M140 55 Q152 55 148 68 Q144 76 134 72" stroke="#B57E56" stroke-width="5" fill="none" stroke-linecap="round"/>
+        </svg>`;
+      },
+
+      // ---- OBVIOUS Empty Hollow Bowl vs. Overflowing Full Kibble Bowl ----
+      catBowl(full = false, size = 190) {
+        if (!full) {
+          return `<svg width="${size}" height="${Math.round(size * 0.62)}" viewBox="0 0 180 110" filter="url(#paperTexture)">
+            <ellipse cx="90" cy="96" rx="74" ry="11" fill="#8C6248" opacity="0.16"/>
+            <path d="M18 44 L162 44 L152 92 Q90 104 28 92 Z" fill="#F5A69E"/>
+            <path d="M24 52 L156 52" stroke="#FFD6D1" stroke-width="4" opacity="0.7"/>
+            <ellipse cx="90" cy="44" rx="72" ry="20" fill="#B89B8B"/>
+            <ellipse cx="90" cy="46" rx="60" ry="14" fill="#8D7366"/>
+            <ellipse cx="90" cy="49" rx="44" ry="8" fill="#6E574C" opacity="0.65"/>
+            <path d="M62 48 Q90 54 118 48" stroke="#FFFFFF" stroke-width="2" fill="none" opacity="0.35" stroke-linecap="round"/>
+          </svg>`;
+        }
+        return `<svg width="${size}" height="${Math.round(size * 0.68)}" viewBox="0 0 180 122" filter="url(#paperTexture)">
+          <ellipse cx="90" cy="108" rx="76" ry="11" fill="#8C6248" opacity="0.18"/>
+          <path d="M26 24 L29 14 L32 24 L42 27 L32 30 L29 40 L26 30 L16 27 Z" fill="#FCD34D" class="anim-sparkle"/>
+          <path d="M150 20 L152 12 L154 20 L162 22 L154 24 L152 32 L150 24 L142 22 Z" fill="#FDE047" class="anim-sparkle" style="animation-delay:0.35s"/>
+          <path d="M18 56 L162 56 L152 104 Q90 116 28 104 Z" fill="#F5A69E"/>
+          <ellipse cx="90" cy="56" rx="72" ry="20" fill="#E88B82"/>
+          <path d="M24 56 Q34 18 90 16 Q146 18 156 56 Z" fill="#8C5638"/>
+          <circle cx="48" cy="48" r="9" fill="#B5744F"/>
+          <circle cx="64" cy="40" r="10" fill="#9E623F"/>
+          <circle cx="82" cy="34" r="10" fill="#BD7E57"/>
+          <circle cx="102" cy="35" r="10" fill="#9E623F"/>
+          <circle cx="120" cy="42" r="9.5" fill="#B5744F"/>
+          <circle cx="134" cy="50" r="8.5" fill="#8C5638"/>
+          <circle cx="58" cy="54" r="9" fill="#BD7E57"/>
+          <circle cx="78" cy="52" r="9.5" fill="#A66946"/>
+          <circle cx="98" cy="53" r="9.5" fill="#BD7E57"/>
+          <circle cx="116" cy="55" r="9" fill="#A66946"/>
+          <ellipse cx="90" cy="24" rx="16" ry="9" fill="#7DD3FC"/>
+          <polygon points="103,24 115,16 115,32" fill="#7DD3FC"/>
+          <circle cx="81" cy="22" r="2.2" fill="#334155"/>
+        </svg>`;
+      },
+
+      // ---- Concrete Food Ingredient Icons ----
+      food(id, size = 76) {
+        const wrap = (inner) => `<svg width="${size}" height="${size}" viewBox="0 0 80 80" filter="url(#paperTexture)">${inner}</svg>`;
+        const items = {
+          burger_bun: wrap(`
+            <ellipse cx="40" cy="54" rx="30" ry="12" fill="#C97B36"/>
+            <path d="M10 46 Q10 18 40 18 Q70 18 70 46 Z" fill="#D98B45"/>
+            <ellipse cx="28" cy="28" rx="3" ry="1.6" fill="#F9E7C2"/>
+            <ellipse cx="40" cy="24" rx="3" ry="1.6" fill="#F9E7C2"/>
+            <ellipse cx="52" cy="29" rx="3" ry="1.6" fill="#F9E7C2"/>
+            <ellipse cx="35" cy="35" rx="2.8" ry="1.5" fill="#F9E7C2"/>
+            <ellipse cx="47" cy="36" rx="2.8" ry="1.5" fill="#F9E7C2"/>
+          `),
+          toast_bread: wrap(`
+            <path d="M14 28 Q12 12 28 12 L52 12 Q68 12 66 28 L64 64 Q64 68 56 68 L24 68 Q16 68 16 64 Z" fill="#D99B52"/>
+            <path d="M20 30 Q19 18 30 18 L50 18 Q61 18 60 30 L58 60 Q58 62 53 62 L27 62 Q22 62 22 60 Z" fill="#FFF6DE"/>
+            <circle cx="32" cy="36" r="2" fill="#E8CA94"/>
+            <circle cx="48" cy="46" r="2.2" fill="#E8CA94"/>
+          `),
+          icecream: wrap(`
+            <polygon points="24,42 56,42 40,75" fill="#E8B878" stroke="#7C3F2C" stroke-width="2.5" stroke-linejoin="round"/>
+            <line x1="29" y1="50" x2="49" y2="58" stroke="#B88246" stroke-width="2.2"/>
+            <line x1="51" y1="50" x2="31" y2="58" stroke="#B88246" stroke-width="2.2"/>
+            <circle cx="40" cy="28" r="20" fill="#FF7096" stroke="#7C3F2C" stroke-width="3" class="drop-shadow-sm"/>
+            <path d="M21 35 Q30 45 40 37 Q50 45 59 35" fill="#FF4D7D"/>
+            <path d="M21 35 Q30 45 40 37 Q50 45 59 35" stroke="#7C3F2C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <ellipse cx="32" cy="20" rx="5.5" ry="2.8" transform="rotate(-25 32 20)" fill="#FFFFFF" opacity="0.85"/>
+            <rect x="44" y="18" width="5" height="2.4" rx="1.2" transform="rotate(28 44 18)" fill="#FFE66D"/>
+            <rect x="36" y="29" width="5" height="2.4" rx="1.2" transform="rotate(-20 36 29)" fill="#7DD3FC"/>
+            <rect x="48" y="29" width="5" height="2.4" rx="1.2" transform="rotate(15 48 29)" fill="#FFFFFF"/>
+            <rect x="28" y="28" width="4.5" height="2.4" rx="1.2" transform="rotate(40 28 28)" fill="#A7F3D0"/>
+          `),
+          meat: wrap(`
+            <ellipse cx="40" cy="44" rx="30" ry="16" fill="#7D452B"/>
+            <ellipse cx="40" cy="39" rx="30" ry="14" fill="#A15A3A"/>
+            <line x1="22" y1="33" x2="29" y2="45" stroke="#5E311C" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="36" y1="31" x2="43" y2="45" stroke="#5E311C" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="50" y1="33" x2="57" y2="44" stroke="#5E311C" stroke-width="3.5" stroke-linecap="round"/>
+          `),
+          tomato: wrap(`
+            <circle cx="40" cy="40" r="28" fill="#E34B40"/>
+            <circle cx="40" cy="40" r="22" fill="#F27268"/>
+            <circle cx="40" cy="40" r="15" fill="#E34B40" opacity="0.7"/>
+            <ellipse cx="31" cy="31" rx="3" ry="5" transform="rotate(-35 31 31)" fill="#FDE6A8"/>
+            <ellipse cx="49" cy="31" rx="3" ry="5" transform="rotate(35 49 31)" fill="#FDE6A8"/>
+            <ellipse cx="31" cy="49" rx="3" ry="5" transform="rotate(35 31 49)" fill="#FDE6A8"/>
+            <ellipse cx="49" cy="49" rx="3" ry="5" transform="rotate(-35 49 49)" fill="#FDE6A8"/>
+          `),
+          lettuce: wrap(`
+            <path d="M12 48 Q10 28 24 24 Q34 10 48 20 Q68 18 68 38 Q72 56 54 60 Q36 68 20 56 Z" fill="#7EC857"/>
+            <path d="M18 48 Q34 38 58 26" stroke="#E8F9DC" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          `),
+          cheese: wrap(`
+            <polygon points="12,26 68,24 65,60 15,60" fill="#FCD34D"/>
+            <circle cx="30" cy="42" r="5" fill="#E0B128"/>
+            <circle cx="51" cy="38" r="4" fill="#E0B128"/>
+          `),
+          strawberry: wrap(`
+            <path d="M40 70 C18 56 14 34 26 22 C33 17 47 17 54 22 C66 34 62 56 40 70 Z" fill="#E63946"/>
+            <path d="M24 24 L31 12 L40 20 L49 12 L56 24 Q40 30 24 24 Z" fill="#4EA854"/>
+            <circle cx="31" cy="36" r="2.2" fill="#FFE66D"/>
+            <circle cx="49" cy="36" r="2.2" fill="#FFE66D"/>
+            <circle cx="40" cy="44" r="2.2" fill="#FFE66D"/>
+            <circle cx="33" cy="54" r="2.2" fill="#FFE66D"/>
+            <circle cx="47" cy="54" r="2.2" fill="#FFE66D"/>
+          `),
+          banana: wrap(`
+            <path d="M22 18 Q18 58 64 62 Q68 54 62 50 Q32 48 30 18 Z" fill="#FFD13B"/>
+            <path d="M26 20 Q28 48 56 54" stroke="#D9A31A" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <rect x="21" y="10" width="8" height="10" rx="2" fill="#7C8C3A"/>
+            <ellipse cx="63" cy="57" rx="4" ry="5" fill="#6E473B"/>
+          `),
+          chocolate: wrap(`
+            <rect x="20" y="12" width="40" height="56" rx="6" fill="#7B4B34"/>
+            <rect x="25" y="17" width="13" height="13" rx="2" fill="#996146"/>
+            <rect x="42" y="17" width="13" height="13" rx="2" fill="#996146"/>
+            <rect x="25" y="34" width="13" height="13" rx="2" fill="#996146"/>
+            <rect x="42" y="34" width="13" height="13" rx="2" fill="#996146"/>
+            <rect x="25" y="51" width="13" height="12" rx="2" fill="#996146"/>
+            <rect x="42" y="51" width="13" height="12" rx="2" fill="#996146"/>
+          `),
+          jam: wrap(`
+            <rect x="20" y="25" width="40" height="43" rx="10" fill="#E65A69"/>
+            <rect x="17" y="13" width="46" height="13" rx="5" fill="#F5CE8C"/>
+            <rect x="26" y="36" width="28" height="20" rx="5" fill="#FFF8EC"/>
+            <circle cx="40" cy="46" r="5.5" fill="#E63946"/>
+          `),
+          butter: wrap(`
+            <polygon points="14,44 50,24 68,38 32,58" fill="#FFE680"/>
+            <polygon points="14,44 32,58 32,68 14,54" fill="#F5C447"/>
+            <polygon points="32,58 68,38 68,48 32,68" fill="#E8B432"/>
+          `)
+        };
+        return items[id] || '';
+      },
+
+      // ---- Finished Assembled Food Product View ----
+      assembled(stall, pickedIds, size = 190) {
+        const toppings = pickedIds.slice(1);
+        if (stall === 'burger') {
+          let layers = `<ellipse cx="90" cy="134" rx="68" ry="16" fill="#C97B36"/>`;
+          let y = 120;
+          toppings.forEach(t => {
+            if (t === 'meat') layers += `<rect x="22" y="${y - 10}" width="136" height="22" rx="11" fill="#7D452B"/>`;
+            if (t === 'cheese') layers += `<polygon points="20,${y} 160,${y - 4} 156,${y + 12} 24,${y + 12}" fill="#FCD34D"/>`;
+            if (t === 'lettuce') layers += `<path d="M18 ${y + 6} Q36 ${y - 8} 54 ${y + 6} Q72 ${y - 8} 90 ${y + 6} Q108 ${y - 8} 126 ${y + 6} Q144 ${y - 8} 162 ${y + 6}" stroke="#7EC857" stroke-width="14" fill="none" stroke-linecap="round"/>`;
+            if (t === 'tomato') layers += `<rect x="28" y="${y - 6}" width="124" height="14" rx="7" fill="#E34B40"/>`;
+            y -= 18;
+          });
+          layers += `
+            <path d="M22 ${y + 6} Q20 ${y - 48} 90 ${y - 48} Q160 ${y - 48} 158 ${y + 6} Z" fill="#D98B45"/>
+            <ellipse cx="64" cy="${y - 28}" rx="5" ry="2.5" fill="#F9E7C2"/>
+            <ellipse cx="90" cy="${y - 34}" rx="5" ry="2.5" fill="#F9E7C2"/>
+            <ellipse cx="118" cy="${y - 26}" rx="5" ry="2.5" fill="#F9E7C2"/>
+          `;
+          return `<svg width="${size}" height="${size}" viewBox="0 0 180 160" filter="url(#paperTexture)" class="anim-pop drop-shadow-lg">${layers}</svg>`;
+        }
+
+        if (stall === 'icecream') {
+          let scoops = `
+            <polygon points="56,94 124,94 90,156" fill="#E8B878" stroke="#7C3F2C" stroke-width="3.5" stroke-linejoin="round"/>
+            <line x1="66" y1="109" x2="108" y2="125" stroke="#B88246" stroke-width="3"/>
+            <line x1="114" y1="109" x2="72" y2="125" stroke="#B88246" stroke-width="3"/>
+            <circle cx="90" cy="76" r="37" fill="#FF7096" stroke="#7C3F2C" stroke-width="4"/>
+            <path d="M55 86 Q72 104 90 90 Q108 104 125 86" fill="#FF4D7D"/>
+            <path d="M55 86 Q72 104 90 90 Q108 104 125 86" stroke="#7C3F2C" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <ellipse cx="75" cy="60" rx="10" ry="5" transform="rotate(-25 75 60)" fill="#FFFFFF" opacity="0.82"/>
+            <rect x="98" y="56" width="9" height="4" rx="2" transform="rotate(24 98 56)" fill="#FFE66D"/>
+            <rect x="82" y="76" width="9" height="4" rx="2" transform="rotate(-18 82 76)" fill="#7DD3FC"/>
+            <rect x="106" y="76" width="9" height="4" rx="2" transform="rotate(14 106 76)" fill="#FFFFFF"/>
+            <rect x="66" y="74" width="8" height="4" rx="2" transform="rotate(35 66 74)" fill="#A7F3D0"/>
+          `;
+          toppings.forEach((t, idx) => {
+            const ox = idx === 0 ? -18 : 20;
+            if (t === 'strawberry') {
+              scoops += `<circle cx="${90 + ox}" cy="44" r="18" fill="#E63946"/><path d="M${76 + ox} 30 L${90 + ox} 22 L${104 + ox} 30" fill="#4EA854"/>`;
+            }
+            if (t === 'chocolate') {
+              scoops += `<rect x="${74 + ox}" y="26" width="30" height="36" rx="5" transform="rotate(${idx === 0 ? -18 : 18} ${90 + ox} 44)" fill="#7B4B34"/>`;
+            }
+            if (t === 'banana') {
+              scoops += `<circle cx="${90 + ox}" cy="46" r="17" fill="#FFD13B"/><circle cx="${90 + ox}" cy="46" r="12" fill="#FFF4C2"/>`;
+            }
+          });
+          return `<svg width="${size}" height="${size}" viewBox="0 0 180 164" filter="url(#paperTexture)" class="anim-pop drop-shadow-lg">${scoops}</svg>`;
+        }
+
+        let spreads = `
+          <path d="M26 52 Q24 22 52 22 L128 22 Q156 22 154 52 L150 138 Q150 148 134 148 L46 148 Q30 148 30 138 Z" fill="#D99B52"/>
+          <path d="M36 55 Q34 34 55 34 L125 34 Q146 34 144 55 L140 130 Q140 136 128 136 L52 136 Q40 136 40 130 Z" fill="#FFF6DE"/>
+        `;
+        toppings.forEach((t, idx) => {
+          const ox = toppings.length === 1 ? 0 : (idx === 0 ? -20 : 22);
+          if (t === 'jam') spreads += `<ellipse cx="${90 + ox}" cy="86" rx="34" ry="26" fill="#E65A69" opacity="0.9"/>`;
+          if (t === 'butter') spreads += `<rect x="${68 + ox}" y="66" width="44" height="38" rx="8" fill="#FFE066"/>`;
+          if (t === 'banana') spreads += `<circle cx="${90 + ox}" cy="86" r="20" fill="#FFD13B"/><circle cx="${90 + ox}" cy="86" r="14" fill="#FFF4C2"/>`;
+          if (t === 'strawberry') spreads += `<circle cx="${90 + ox}" cy="86" r="20" fill="#E63946"/><circle cx="${84 + ox}" cy="82" r="2.2" fill="#FFE66D"/><circle cx="${96 + ox}" cy="90" r="2.2" fill="#FFE66D"/>`;
+        });
+        return `<svg width="${size}" height="${size}" viewBox="0 0 180 162" filter="url(#paperTexture)" class="anim-pop drop-shadow-lg">${spreads}</svg>`;
+      },
+
+      // ---- Concrete Picture Cards for Cantonese /m/ AND /f/ Words ----
+      stimulus(word, size = 132) {
+        const wrap = (inner) => `<svg width="${size}" height="${size}" viewBox="0 0 120 120" filter="url(#paperTexture)">${inner}</svg>`;
+        if (word.includes('褲')) return this.garment('pants', size);
+        if (word.includes('飛機') || word === '飛' || word.includes('飛')) {
+          return wrap(`
+            <path d="M14 68 L98 42 Q110 40 106 50 L36 78 Z" fill="#E2E8F0" stroke="#64748B" stroke-width="2.5"/>
+            <polygon points="48,58 32,26 48,26 70,52" fill="#60A5FA"/>
+            <polygon points="58,68 48,96 60,96 76,62" fill="#60A5FA"/>
+            <polygon points="18,66 10,46 22,48 32,62" fill="#F87171"/>
+            <circle cx="84" cy="49" r="3" fill="#38BDF8"/>
+            <circle cx="72" cy="53" r="3" fill="#38BDF8"/>
+          `);
+        }
+        if (word.includes('風')) {
+          return wrap(`
+            <path d="M14 48 Q48 48 64 48 Q78 48 78 36 Q78 24 64 24 Q54 24 52 34" stroke="#60A5FA" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <path d="M18 68 Q68 68 88 68 Q104 68 104 54 Q104 42 90 42" stroke="#38BDF8" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <path d="M22 86 Q56 86 72 86 Q84 86 84 96 Q84 104 72 104" stroke="#93C5FD" stroke-width="7" fill="none" stroke-linecap="round"/>
+          `);
+        }
+        if (word.includes('花')) {
+          return wrap(`
+            <rect x="56" y="64" width="8" height="44" rx="4" fill="#4ADE80"/>
+            <ellipse cx="44" cy="90" rx="14" ry="7" transform="rotate(-25 44 90)" fill="#4ADE80"/>
+            <circle cx="60" cy="30" r="16" fill="#F9A8D4"/>
+            <circle cx="80" cy="46" r="16" fill="#F9A8D4"/>
+            <circle cx="72" cy="68" r="16" fill="#F9A8D4"/>
+            <circle cx="48" cy="68" r="16" fill="#F9A8D4"/>
+            <circle cx="40" cy="46" r="16" fill="#F9A8D4"/>
+            <circle cx="60" cy="50" r="14" fill="#FDE047"/>
+          `);
+        }
+        if (word.includes('火') && !word.includes('火箭')) {
+          return wrap(`
+            <path d="M60 12 C90 42 96 68 88 86 C80 104 40 104 32 86 C24 68 38 46 60 12 Z" fill="#F97316"/>
+            <path d="M60 40 C78 60 80 78 72 90 C64 100 46 100 42 88 C38 74 48 58 60 40 Z" fill="#FDE047"/>
+          `);
+        }
+        if (word.includes('火箭')) {
+          return wrap(`
+            <path d="M46 86 L60 112 L74 86 Z" fill="#F97316"/>
+            <path d="M42 82 L60 16 L78 82 Z" fill="#E2E8F0" stroke="#64748B" stroke-width="2.5"/>
+            <path d="M51 44 L60 16 L69 44 Z" fill="#EF4444"/>
+            <polygon points="42,68 24,90 42,82" fill="#EF4444"/>
+            <polygon points="78,68 96,90 78,82" fill="#EF4444"/>
+            <circle cx="60" cy="56" r="9" fill="#38BDF8" stroke="#64748B" stroke-width="2.5"/>
+          `);
+        }
+        if (word.includes('飯')) {
+          return wrap(`
+            <ellipse cx="60" cy="54" rx="34" ry="20" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+            <path d="M22 56 L98 56 Q94 98 60 98 Q26 98 22 56 Z" fill="#F4A6B8"/>
+            <rect x="44" y="96" width="32" height="8" rx="4" fill="#E88B9E"/>
+            <circle cx="50" cy="48" r="2.2" fill="#CBD5E1"/>
+            <circle cx="66" cy="44" r="2.2" fill="#CBD5E1"/>
+          `);
+        }
+        if (word.includes('啡')) {
+          return wrap(`
+            <rect x="20" y="20" width="80" height="80" rx="22" fill="#8C5A3C" stroke="#5E3A24" stroke-width="4"/>
+            <ellipse cx="46" cy="44" rx="12" ry="6" transform="rotate(-30 46 44)" fill="#A67252" opacity="0.55"/>
+          `);
+        }
+        if (word.includes('吠')) {
+          return wrap(`
+            <ellipse cx="30" cy="58" rx="11" ry="22" transform="rotate(14 30 58)" fill="#B87E52"/>
+            <ellipse cx="90" cy="58" rx="11" ry="22" transform="rotate(-14 90 58)" fill="#B87E52"/>
+            <ellipse cx="60" cy="60" rx="32" ry="30" fill="#E3B182"/>
+            <circle cx="48" cy="54" r="4" fill="#4A3A31"/>
+            <circle cx="72" cy="54" r="4" fill="#4A3A31"/>
+            <ellipse cx="60" cy="68" rx="12" ry="10" fill="#EF4444"/>
+            <path d="M96 36 Q108 32 112 22" stroke="#F59E0B" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <path d="M98 48 Q110 48 116 42" stroke="#F59E0B" stroke-width="4" fill="none" stroke-linecap="round"/>
+          `);
+        }
+        if (word.includes('肥豬')) return this.animal('pig', 'excited', size);
+        if (word.includes('頭髮')) {
+          return wrap(`
+            <ellipse cx="60" cy="64" rx="28" ry="26" fill="#FCE0C4"/>
+            <path d="M24 58 Q22 18 60 18 Q98 18 96 58 L98 90 Q86 84 82 54 Q60 32 38 54 Q34 84 22 90 Z" fill="#4A3A31"/>
+            <circle cx="50" cy="66" r="3" fill="#4A3A31"/>
+            <circle cx="70" cy="66" r="3" fill="#4A3A31"/>
+            <path d="M54 76 Q60 82 66 76" stroke="#4A3A31" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          `);
+        }
+        if (word.includes('房')) {
+          return wrap(`
+            <polygon points="16,58 60,18 104,58" fill="#F87171"/>
+            <rect x="26" y="56" width="68" height="48" rx="4" fill="#FEF3C7" stroke="#E5C07B" stroke-width="2"/>
+            <rect x="50" y="72" width="20" height="32" rx="3" fill="#92400E"/>
+            <rect x="34" y="66" width="12" height="12" rx="2" fill="#7DD3FC"/>
+          `);
+        }
+        if (word.includes('瞓覺')) {
+          return wrap(`
+            <path d="M22 44 Q46 18 72 44" fill="#93C5FD"/>
+            <rect x="14" y="72" width="92" height="22" rx="6" fill="#B57E56"/>
+            <ellipse cx="32" cy="66" rx="14" ry="8" fill="#FFFFFF"/>
+            <circle cx="34" cy="62" r="10" fill="#FCE0C4"/>
+            <rect x="44" y="58" width="56" height="18" rx="6" fill="#F9A8D4"/>
+            <text x="74" y="34" font-size="18" font-weight="900" fill="#6366F1">Zzz</text>
+          `);
+        }
+
+        // --- /m/ words ---
+        if (word.includes('碼頭')) {
+          return wrap(`
+            <rect x="8" y="76" width="104" height="34" rx="8" fill="#89C4E1"/>
+            <rect x="10" y="54" width="60" height="12" rx="4" fill="#B57E56"/>
+            <line x1="22" y1="66" x2="22" y2="96" stroke="#8C5D3C" stroke-width="7" stroke-linecap="round"/>
+            <line x1="56" y1="66" x2="56" y2="96" stroke="#8C5D3C" stroke-width="7" stroke-linecap="round"/>
+            <polygon points="68,68 106,68 98,84 76,84" fill="#F29E8E"/>
+            <polygon points="87,36 104,58 87,58" fill="#FFF8EC"/>
+          `);
+        }
+        if (word.includes('熊貓')) {
+          return wrap(`
+            <circle cx="32" cy="30" r="14" fill="#3D3D3D"/>
+            <circle cx="88" cy="30" r="14" fill="#3D3D3D"/>
+            <ellipse cx="60" cy="64" rx="38" ry="34" fill="#FFFFFF"/>
+            <ellipse cx="44" cy="58" rx="11" ry="13" transform="rotate(-15 44 58)" fill="#3D3D3D"/>
+            <ellipse cx="76" cy="58" rx="11" ry="13" transform="rotate(15 76 58)" fill="#3D3D3D"/>
+            <circle cx="45" cy="56" r="3.5" fill="#FFFFFF"/>
+            <circle cx="75" cy="56" r="3.5" fill="#FFFFFF"/>
+            <ellipse cx="60" cy="68" rx="6" ry="4" fill="#3D3D3D"/>
+            <path d="M52 78 Q60 84 68 78" stroke="#3D3D3D" stroke-width="3" fill="none" stroke-linecap="round"/>
+          `);
+        }
+        if (word.includes('芒果')) {
+          return wrap(`
+            <path d="M66 22 C94 26 98 62 78 90 C62 108 32 100 30 76 C28 54 46 20 66 22 Z" fill="#FBC443"/>
+            <path d="M66 22 Q74 10 88 16 Q76 28 66 22 Z" fill="#6BB864"/>
+            <ellipse cx="52" cy="52" rx="6" ry="12" transform="rotate(20 52 52)" fill="#FFE68C" opacity="0.7"/>
+          `);
+        }
+        if (word.includes('麵包')) {
+          return wrap(`
+            <path d="M22 52 Q20 26 40 26 L80 26 Q100 26 98 52 L94 94 Q94 102 84 102 L36 102 Q26 102 26 94 Z" fill="#D99B52"/>
+            <path d="M30 54 Q29 36 42 36 L78 36 Q91 36 90 54 L87 88 Q87 92 80 92 L40 92 Q33 92 33 88 Z" fill="#FFF6DE"/>
+          `);
+        }
+        if (word.includes('馬')) {
+          return wrap(`
+            <path d="M40 84 L40 106 M52 84 L52 106 M72 84 L72 106 M84 84 L84 106" stroke="#9E6238" stroke-width="8" stroke-linecap="round"/>
+            <ellipse cx="62" cy="72" rx="28" ry="18" fill="#B57E56"/>
+            <path d="M40 68 Q32 40 46 26 L60 34 L52 66 Z" fill="#B57E56"/>
+            <ellipse cx="36" cy="36" rx="16" ry="11" transform="rotate(-20 36 36)" fill="#E3BC9A"/>
+            <polygon points="44,24 48,12 54,24" fill="#B57E56"/>
+            <path d="M52 28 Q58 40 54 54" stroke="#6E4223" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <path d="M88 68 Q102 72 98 92" stroke="#6E4223" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <circle cx="40" cy="29" r="2.6" fill="#3D2B22"/>
+            <path d="M28 40 Q32 44 37 41" stroke="#8C4B42" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          `);
+        }
+        if (word.includes('媽')) {
+          return wrap(`
+            <path d="M26 52 Q24 18 60 18 Q96 18 94 52 L96 86 Q60 92 24 86 Z" fill="#5A4438"/>
+            <path d="M32 108 Q36 80 60 80 Q84 80 88 108 Z" fill="#F2A3A8"/>
+            <circle cx="60" cy="54" r="26" fill="#FCE0C4"/>
+            <path d="M34 44 Q52 26 86 44 Q72 22 34 44 Z" fill="#5A4438"/>
+            <circle cx="50" cy="54" r="3" fill="#5A4438"/>
+            <circle cx="70" cy="54" r="3" fill="#5A4438"/>
+            <ellipse cx="42" cy="61" rx="5" ry="3" fill="#F7B7B7"/>
+            <ellipse cx="78" cy="61" rx="5" ry="3" fill="#F7B7B7"/>
+            <path d="M52 65 Q60 73 68 65" stroke="#5A4438" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+          `);
+        }
+        if (word.includes('門')) {
+          return wrap(`
+            <rect x="28" y="14" width="64" height="96" rx="6" fill="#C98A55"/>
+            <rect x="38" y="24" width="44" height="32" rx="4" fill="#B57543"/>
+            <rect x="38" y="64" width="44" height="34" rx="4" fill="#B57543"/>
+            <circle cx="80" cy="60" r="6" fill="#FCD65B"/>
+          `);
+        }
+        if (word.includes('襪')) {
+          return wrap(`
+            <path d="M44 16 L76 16 L76 64 Q76 80 60 90 L38 102 Q24 106 20 94 Q18 82 32 76 L44 68 Z" fill="#89C4E1"/>
+            <rect x="44" y="16" width="32" height="14" rx="2" fill="#FFF7EB"/>
+            <rect x="44" y="34" width="32" height="8" fill="#F7A8B0"/>
+          `);
+        }
+        if (word.includes('帽')) {
+          return wrap(`
+            <path d="M24 68 Q24 28 60 28 Q96 28 96 68 Z" fill="#F6B868"/>
+            <path d="M18 68 Q60 62 108 74 Q94 84 60 78 Q22 76 18 68 Z" fill="#E69B45"/>
+            <circle cx="60" cy="26" r="5" fill="#E69B45"/>
+          `);
+        }
+        if (word.includes('麵')) {
+          return wrap(`
+            <path d="M20 56 L100 56 Q96 100 60 100 Q24 100 20 56 Z" fill="#F29E8E"/>
+            <path d="M32 56 Q44 38 56 56 Q68 38 80 56" fill="none" stroke="#FCD677" stroke-width="6" stroke-linecap="round"/>
+            <line x1="68" y1="14" x2="96" y2="50" stroke="#8C5D3C" stroke-width="4" stroke-linecap="round"/>
+            <line x1="78" y1="12" x2="104" y2="48" stroke="#8C5D3C" stroke-width="4" stroke-linecap="round"/>
+          `);
+        }
+        if (word.includes('夢')) {
+          return wrap(`
+            <path d="M32 76 Q16 76 18 58 Q18 42 36 42 Q44 26 64 28 Q84 26 88 46 Q104 48 102 64 Q102 78 84 78 Z" fill="#E8F1FA"/>
+            <path d="M46 54 Q52 60 58 54" stroke="#5A6C82" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M68 54 Q74 60 80 54" stroke="#5A6C82" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <circle cx="38" cy="90" r="6" fill="#E8F1FA"/>
+            <circle cx="26" cy="100" r="4" fill="#E8F1FA"/>
+          `);
+        }
+        return this.cat('ginger', 'idle', size);
+      }
+    };
+
+    /*************************************************************************
+     * 5. SHARED CELEBRATION / WIN SCREEN COMPONENT
+     *************************************************************************/
+    function renderWinScreen(container, title, subtitle, onReplay, onHome) {
+      Sound.win();
+      container.innerHTML = `
+        <div class="flex-1 flex flex-col items-center justify-center text-center py-8 anim-pop">
+          <div class="relative mb-6">
+            <div class="text-8xl sm:text-9xl anim-float">🎉</div>
+            <div class="absolute -top-2 -left-6 text-4xl anim-sparkle">⭐</div>
+            <div class="absolute -top-2 -right-6 text-4xl anim-sparkle" style="animation-delay:0.4s">✨</div>
+          </div>
+          <h2 class="text-3xl sm:text-4xl font-black text-inkSoft mb-2">${title}</h2>
+          <p class="text-lg sm:text-xl font-bold text-softBrown mb-8">${subtitle}</p>
+          <div class="flex flex-wrap items-center justify-center gap-4">
+            <button id="win-replay" class="btn-soft bg-pastelMint border-2 border-[#9AD8B4] text-inkSoft font-black text-xl px-8 py-4 rounded-3xl">
+              🔄 再玩一次
+            </button>
+            <button id="win-home" class="btn-soft bg-pastelSky border-2 border-[#A6D3EE] text-inkSoft font-black text-xl px-8 py-4 rounded-3xl">
+              🏠 返回主頁
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById('win-replay').addEventListener('click', () => { Sound.tap(); onReplay(); });
+      document.getElementById('win-home').addEventListener('click', () => { Sound.tap(); onHome(); });
+    }
+
+    /*************************************************************************
+     * 6. MINI GAME 1: 開心小餐廳 (Language Sequencing: 首先 / 跟住 / 最後)
+     *************************************************************************/
+    const RestaurantGame = {
+      TOTAL_TRIALS: 5,
+      ALL_CUSTOMERS: ['bear', 'rabbit', 'dog', 'pig', 'frog', 'duck'],
+      STALLS: {
+        burger: {
+          name: '漢堡包',
+          base: 'burger_bun',
+          toppings: ['meat', 'tomato', 'lettuce', 'cheese']
+        },
+        icecream: {
+          name: '雪糕',
+          base: 'icecream',
+          toppings: ['strawberry', 'chocolate', 'banana']
+        },
+        toast: {
+          name: '多士',
+          base: 'toast_bread',
+          toppings: ['jam', 'butter', 'banana', 'strawberry']
+        }
+      },
+
+      container: null,
+      stall: 'burger',
+      steps: 2,
+      trial: 0,
+      customerQueue: [],
+      currentCustomer: 'bear',
+      targetOrder: [],
+      picked: [],
+      showingHint: false,
+      locked: false,
+      timers: [],
+
+      schedule(fn, ms) {
+        const id = setTimeout(() => {
+          this.timers = this.timers.filter(t => t !== id);
+          fn();
+        }, ms);
+        this.timers.push(id);
+        return id;
+      },
+
+      cleanup() {
+        this.timers.forEach(clearTimeout);
+        this.timers = [];
+        this.locked = false;
+        this.picked = [];
+        this.showingHint = false;
+      },
+
+      mount(container) {
+        this.cleanup();
+        this.container = container;
+        this.renderSetup();
+      },
+
+      renderSetup() {
+        this.container.innerHTML = `
+          <div class="flex-1 flex flex-col items-center justify-center max-w-2xl mx-auto w-full anim-pop">
+            <div class="bg-paper rounded-[2rem] border-2 border-[#EEDCC0] shadow-md p-6 sm:p-8 w-full text-center">
+              <div class="text-5xl mb-2">🍔</div>
+              <h2 class="text-3xl font-black text-inkSoft mb-6">開心小餐廳</h2>
+
+              <p class="text-sm font-bold text-softBrown mb-3">揀餐廳類型：</p>
+              <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-6">
+                ${Object.entries(this.STALLS).map(([key, info]) => `
+                  <button data-stall="${key}" class="stall-btn btn-soft rounded-3xl p-3 sm:p-4 border-4 flex flex-col items-center gap-1 ${this.stall === key ? 'bg-pastelButter border-[#F5C542]' : 'bg-paperWarm border-transparent'}">
+                    ${Art.food(info.base, 64)}
+                    <span class="font-black text-sm sm:text-base text-inkSoft">${info.name}</span>
+                  </button>
+                `).join('')}
+              </div>
+
+              <p class="text-sm font-bold text-softBrown mb-3">揀步驟數量：</p>
+              <div class="grid grid-cols-2 gap-4 mb-8">
+                <button data-steps="2" class="step-btn btn-soft rounded-3xl py-4 border-4 font-black text-xl ${this.steps === 2 ? 'bg-pastelMint border-[#7BC99A]' : 'bg-paperWarm border-transparent'}">
+                  2 步
+                </button>
+                <button data-steps="3" class="step-btn btn-soft rounded-3xl py-4 border-4 font-black text-xl ${this.steps === 3 ? 'bg-pastelMint border-[#7BC99A]' : 'bg-paperWarm border-transparent'}">
+                  3 步
+                </button>
+              </div>
+
+              <button id="rest-start" class="btn-soft w-full bg-peach border-2 border-[#E99E76] text-inkSoft font-black text-2xl py-4 rounded-3xl">
+                ▶️ 開始遊戲
+              </button>
+            </div>
+          </div>
+        `;
+
+        this.container.querySelectorAll('.stall-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            Sound.tap();
+            this.stall = btn.dataset.stall;
+            this.renderSetup();
+          });
+        });
+        this.container.querySelectorAll('.step-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            Sound.tap();
+            this.steps = Number(btn.dataset.steps);
+            this.renderSetup();
+          });
+        });
+        document.getElementById('rest-start').addEventListener('click', () => {
+          Sound.pop();
+          this.startGame();
+        });
+      },
+
+      startGame() {
+        this.trial = 0;
+        this.customerQueue = shuffleArray(this.ALL_CUSTOMERS);
+        this.nextTrial();
+      },
+
+      nextTrial() {
+        if (this.trial >= this.TOTAL_TRIALS) {
+          renderWinScreen(
+            this.container,
+            '你完成晒 5 張訂單啦！',
+            '每位小動物都食得好開心！',
+            () => this.startGame(),
+            () => App.showHub()
+          );
+          return;
+        }
+
+        this.locked = false;
+        this.picked = [];
+        this.showingHint = false;
+        this.currentCustomer = this.customerQueue[this.trial];
+
+        const stallInfo = this.STALLS[this.stall];
+        const chosenToppings = shuffleArray(stallInfo.toppings).slice(0, this.steps - 1);
+        this.targetOrder = [stallInfo.base, ...chosenToppings];
+
+        this.renderScene('happy', false);
+      },
+
+      renderScene(mood = 'happy', showAssembled = false, leaving = false) {
+        const stallInfo = this.STALLS[this.stall];
+        const menuItems = [stallInfo.base, ...stallInfo.toppings];
+        const nextNeeded = this.targetOrder[this.picked.length];
+
+        const stars = Array.from({ length: this.TOTAL_TRIALS }, (_, i) =>
+          `<span class="text-2xl ${i < this.trial ? 'scale-110' : 'opacity-25'} transition">⭐</span>`
+        ).join('');
+
+        this.container.innerHTML = `
+          <div class="flex-1 flex flex-col gap-4 max-w-3xl mx-auto w-full">
+            <div class="flex items-center justify-between bg-paper rounded-2xl px-4 py-2.5 border-2 border-[#EEDCC0]">
+              <div class="flex items-center gap-1">${stars}</div>
+              <button id="rest-hint" class="btn-soft bg-pastelButter border-2 border-[#F3DC86] text-inkSoft font-bold px-3.5 py-1.5 rounded-xl text-sm">
+                💡 提示
+              </button>
+            </div>
+
+            <div class="relative bg-gradient-to-b from-[#E6F4FE] to-[#FFF4E2] rounded-[2rem] border-2 border-[#EEDCC0] shadow-md p-4 sm:p-6 min-h-[260px] flex flex-col items-center justify-center overflow-hidden">
+              ${showAssembled ? `
+                <div class="flex flex-col items-center justify-center py-2">
+                  ${Art.assembled(this.stall, this.targetOrder, 185)}
+                  <div class="mt-2 bg-pastelMint border-2 border-[#8AD1A6] text-inkSoft font-black px-5 py-1.5 rounded-full text-lg anim-pop">
+                    ✨ 整好啦！
+                  </div>
+                </div>
+              ` : `
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-7 ${leaving ? 'anim-leave' : 'anim-pop'}">
+                  <div class="flex-shrink-0 anim-float">
+                    ${Art.animal(this.currentCustomer, mood, 128)}
+                  </div>
+                  <div class="relative bg-white rounded-[2rem] px-5 py-4 border-4 border-[#F3DC86] shadow-md flex items-center gap-2 sm:gap-3">
+                    ${this.targetOrder.map((id, idx) => `
+                      <div class="flex items-center gap-1.5">
+                        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center ${idx < this.picked.length ? 'bg-pastelMint/70 ring-4 ring-[#7BC99A]' : 'bg-cream'}">
+                          ${Art.food(id, 58)}
+                        </div>
+                        ${idx < this.targetOrder.length - 1 ? `<span class="text-xl font-black text-softBrown/40">＋</span>` : ''}
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `}
+
+              <div class="mt-4 w-full bg-[#DFB88D] rounded-2xl p-2.5 flex items-center justify-center gap-3 shadow-inner border-2 border-[#C79B6B]">
+                ${Array.from({ length: this.steps }, (_, i) => {
+                  const pickedId = this.picked[i];
+                  return `
+                    <div class="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl flex items-center justify-center ${pickedId ? 'bg-white shadow-sm anim-pop' : 'bg-[#C99E70]/60 border-2 border-dashed border-white/60'}">
+                      ${pickedId ? Art.food(pickedId, 52) : `<span class="text-white font-black text-xl">${i + 1}</span>`}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="grid ${menuItems.length <= 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-5'} gap-3 sm:gap-4">
+              ${menuItems.map(id => {
+                const isHinted = this.showingHint && id === nextNeeded;
+                return `
+                  <button data-food="${id}" class="food-btn btn-soft bg-paper rounded-3xl p-3 sm:p-4 border-2 border-[#EEDCC0] flex items-center justify-center aspect-square ${isHinted ? 'hint-glow' : ''}" aria-label="${id}">
+                    ${Art.food(id, 72)}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+
+        document.getElementById('rest-hint').addEventListener('click', () => {
+          Sound.tap();
+          this.showingHint = true;
+          this.renderScene('happy', false);
+        });
+
+        this.container.querySelectorAll('.food-btn').forEach(btn => {
+          btn.addEventListener('click', () => this.handlePick(btn.dataset.food));
+        });
+      },
+
+      handlePick(foodId) {
+        if (this.locked) return;
+        const expected = this.targetOrder[this.picked.length];
+
+        if (foodId === expected) {
+          Sound.pop();
+          this.showingHint = false;
+          this.picked.push(foodId);
+
+          if (this.picked.length === this.targetOrder.length) {
+            this.locked = true;
+            this.trial += 1;
+            Sound.correct();
+            this.renderScene('excited', true, false);
+            this.schedule(() => {
+              this.renderScene('excited', false, true);
+            }, 1350);
+            this.schedule(() => {
+              this.nextTrial();
+            }, 2100);
+          } else {
+            this.renderScene('happy', false);
+          }
+        } else {
+          Sound.wrong();
+          showToast('👀 再睇吓動物想要乜嘢？');
+          const el = this.container.querySelector(`[data-food="${foodId}"]`);
+          if (el) {
+            el.classList.add('anim-wiggle');
+            this.schedule(() => el.classList.remove('anim-wiggle'), 520);
+          }
+        }
+      }
+    };
+
+    /*************************************************************************
+     * 7. MINI GAME 2: 餵貓仔 (Speech /m/ in Cantonese)
+     *************************************************************************/
+    const CatGame = {
+      TOTAL_TRIALS: 5,
+      CAT_COLORS: ['brown', 'black', 'ginger'],
+      STIMULI: {
+        mono: [
+          { word: '馬', jyutping: 'maa5' },
+          { word: '媽', jyutping: 'maa1' },
+          { word: '貓', jyutping: 'maau1' },
+          { word: '門', jyutping: 'mun4' },
+          { word: '襪', jyutping: 'mat6' },
+          { word: '帽', jyutping: 'mou6' },
+          { word: '麵', jyutping: 'min6' },
+          { word: '夢', jyutping: 'mung6' }
+        ],
+        di: [
+          { word: '碼頭', jyutping: 'maa5 tau4' },
+          { word: '媽媽', jyutping: 'maa4 maa1' },
+          { word: '熊貓', jyutping: 'hung4 maau1' },
+          { word: '芒果', jyutping: 'mong1 gwo2' },
+          { word: '著襪', jyutping: 'zoek3 mat6' },
+          { word: '戴帽', jyutping: 'daai3 mou6' },
+          { word: '麵包', jyutping: 'min6 baau1' },
+          { word: '開門', jyutping: 'hoi1 mun4' }
+        ],
+        phrase: [
+          { word: '貓仔有馬', jyutping: 'maau1 zai2 jau5 maa5' },
+          { word: '貓仔有襪', jyutping: 'maau1 zai2 jau5 mat6' },
+          { word: '貓仔有帽', jyutping: 'maau1 zai2 jau5 mou6' },
+          { word: '貓仔有麵', jyutping: 'maau1 zai2 jau5 min6' },
+          { word: '貓仔有芒果', jyutping: 'maau1 zai2 jau5 mong1 gwo2' },
+          { word: '貓仔有麵包', jyutping: 'maau1 zai2 jau5 min6 baau1' }
+        ]
+      },
+
+      container: null,
+      catColor: 'ginger',
+      level: 'mono',
+      showJyutping: true,
+      trial: 0,
+      deck: [],
+      currentCard: null,
+      bowlFull: false,
+      catMood: 'idle',
+      cardOpen: false,
+      listening: false,
+      recognition: null,
+      timers: [],
+
+      schedule(fn, ms) {
+        const id = setTimeout(() => {
+          this.timers = this.timers.filter(t => t !== id);
+          fn();
+        }, ms);
+        this.timers.push(id);
+        return id;
+      },
+
+      cleanup() {
+        this.timers.forEach(clearTimeout);
+        this.timers = [];
+        this.stopMic();
+        this.bowlFull = false;
+        this.catMood = 'idle';
+        this.cardOpen = false;
+      },
+
+      mount(container) {
+        this.cleanup();
+        this.container = container;
+        this.renderSetup();
+      },
+
+      renderSetup() {
+        this.container.innerHTML = `
+          <div class="flex-1 flex flex-col items-center justify-center max-w-2xl mx-auto w-full anim-pop">
+            <div class="bg-paper rounded-[2rem] border-2 border-[#EEDCC0] shadow-md p-6 sm:p-8 w-full text-center">
+              <div class="text-5xl mb-2">🐱</div>
+              <h2 class="text-3xl font-black text-inkSoft mb-6">餵貓仔</h2>
+
+              <p class="text-sm font-bold text-softBrown mb-3">揀你鍾意嘅貓仔：</p>
+              <div class="grid grid-cols-3 gap-3 sm:gap-5 mb-6">
+                ${this.CAT_COLORS.map(color => `
+                  <button data-cat="${color}" class="cat-pick-btn btn-soft rounded-3xl p-2 sm:p-3 border-4 flex items-center justify-center ${this.catColor === color ? 'bg-pastelButter border-[#F5C542] scale-105' : 'bg-paperWarm border-transparent'}" aria-label="${color}">
+                    ${Art.cat(color, 'idle', 94)}
+                  </button>
+                `).join('')}
+              </div>
+
+              <p class="text-sm font-bold text-softBrown mb-3">揀難度：</p>
+              <div class="grid grid-cols-3 gap-3 mb-8">
+                ${[
+                  { id: 'mono', label: '單字' },
+                  { id: 'di', label: '雙字詞' },
+                  { id: 'phrase', label: '短句' }
+                ].map(lv => `
+                  <button data-level="${lv.id}" class="lv-btn btn-soft rounded-3xl py-4 border-4 font-black text-lg sm:text-xl ${this.level === lv.id ? 'bg-pastelPink border-[#F49EB0]' : 'bg-paperWarm border-transparent'}">
+                    ${lv.label}
+                  </button>
+                `).join('')}
+              </div>
+
+              <button id="cat-start" class="btn-soft w-full bg-peach border-2 border-[#E99E76] text-inkSoft font-black text-2xl py-4 rounded-3xl">
+                ▶️ 開始餵貓仔
+              </button>
+            </div>
+          </div>
+        `;
+
+        this.container.querySelectorAll('.cat-pick-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            Sound.tap();
+            this.catColor = btn.dataset.cat;
+            this.renderSetup();
+          });
+        });
+        this.container.querySelectorAll('.lv-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            Sound.tap();
+            this.level = btn.dataset.level;
+            this.renderSetup();
+          });
+        });
+        document.getElementById('cat-start').addEventListener('click', () => {
+          Sound.pop();
+          this.startGame();
+        });
+      },
+
+      startGame() {
+        this.trial = 0;
+        this.deck = shuffleArray(this.STIMULI[this.level]);
+        this.nextTrial();
+      },
+
+      nextTrial() {
+        if (this.trial >= this.TOTAL_TRIALS) {
+          renderWinScreen(
+            this.container,
+            '貓仔食飽飽好開心！',
+            '你讀得非常標準！',
+            () => this.startGame(),
+            () => App.showHub()
+          );
+          return;
+        }
+        this.stopMic();
+        this.bowlFull = false;
+        this.catMood = 'idle';
+        this.cardOpen = false;
+        this.currentCard = this.deck[this.trial % this.deck.length];
+        this.renderScene();
+      },
+
+      renderScene() {
+        const stars = Array.from({ length: this.TOTAL_TRIALS }, (_, i) =>
+          `<span class="text-2xl ${i < this.trial ? 'scale-110' : 'opacity-25'} transition">⭐</span>`
+        ).join('');
+
+        this.container.innerHTML = `
+          <div class="flex-1 flex flex-col gap-4 max-w-3xl mx-auto w-full">
+            <div class="flex items-center justify-between bg-paper rounded-2xl px-4 py-2.5 border-2 border-[#EEDCC0]">
+              <div class="flex items-center gap-1">${stars}</div>
+              <button id="cat-jp-toggle" class="btn-soft bg-pastelSky border-2 border-[#A6D3EE] text-inkSoft font-bold px-3.5 py-1.5 rounded-xl text-sm">
+                粵拼：${this.showJyutping ? '開' : '關'}
+              </button>
+            </div>
+
+            <div class="relative bg-gradient-to-b from-[#FFF1F2] to-[#FFF6E5] rounded-[2rem] border-2 border-[#EEDCC0] shadow-md p-6 flex flex-col items-center justify-center min-h-[340px]">
+              <div class="${this.catMood === 'happy' ? 'anim-float' : (this.catMood === 'sad' ? 'anim-wiggle' : '')}">
+                ${Art.cat(this.catColor, this.catMood, 170)}
+              </div>
+
+              <button id="btn-bowl" class="mt-2 flex flex-col items-center focus:outline-none group active:scale-95 transition" aria-label="點選食物碗">
+                ${Art.catBowl(this.bowlFull, 200)}
+                ${!this.bowlFull && !this.cardOpen ? `
+                  <span class="mt-2 bg-pastelButter border-2 border-[#F5C542] text-inkSoft font-black px-5 py-1.5 rounded-full text-base anim-float shadow-sm">
+                    👆 撳空碗抽圖卡
+                  </span>
+                ` : ''}
+                ${this.bowlFull ? `
+                  <span class="mt-2 bg-pastelMint border-2 border-[#7BC99A] text-inkSoft font-black px-5 py-1.5 rounded-full text-base anim-pop">
+                    😋 好好味呀！
+                  </span>
+                ` : ''}
+              </button>
+
+              ${this.cardOpen && !this.bowlFull ? `
+                <div class="fixed inset-0 z-50 bg-black/35 backdrop-blur-sm flex items-center justify-center p-4 pt-20">
+                  <div class="bg-paper rounded-[2rem] border-4 border-[#F3DC86] shadow-2xl p-6 max-w-sm w-full flex flex-col items-center gap-4 anim-pop">
+                    <div class="w-full bg-paperWarm rounded-3xl p-5 border-2 border-[#EEDCC0] flex flex-col items-center">
+                      ${Art.stimulus(this.currentCard.word, 136)}
+                      <div class="text-4xl sm:text-5xl font-black text-inkSoft mt-2 tracking-wider">${this.currentCard.word}</div>
+                      ${this.showJyutping ? `
+                        <div class="mt-2 text-lg font-bold text-[#3E7B5A] bg-pastelMint px-4 py-0.5 rounded-full border border-[#8AD1A6]">
+                          ${this.currentCard.jyutping}
+                        </div>
+                      ` : ''}
+                    </div>
+
+                    <button id="btn-mic" class="btn-soft w-full py-3.5 rounded-2xl font-black text-lg flex items-center justify-center gap-2 border-2 ${this.listening ? 'bg-pink-400 text-white border-pink-500 anim-mic' : 'bg-pastelSky text-inkSoft border-[#A6D3EE]'}">
+                      <span>🎤</span>
+                      <span>${this.listening ? '聽緊你讀⋯⋯' : '撳呢度讀出來'}</span>
+                    </button>
+
+                    <div class="grid grid-cols-2 gap-3 w-full">
+                      <button id="btn-judge-ok" class="btn-soft bg-pastelMint border-2 border-[#7BC99A] text-inkSoft font-black text-lg py-3.5 rounded-2xl">
+                        ✅ 讀啱
+                      </button>
+                      <button id="btn-judge-no" class="btn-soft bg-pastelPink border-2 border-[#F49EB0] text-inkSoft font-black text-lg py-3.5 rounded-2xl">
+                        ❌ 讀錯
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+
+        document.getElementById('cat-jp-toggle').addEventListener('click', () => {
+          Sound.tap();
+          this.showJyutping = !this.showJyutping;
+          this.renderScene();
+        });
+
+        document.getElementById('btn-bowl').addEventListener('click', () => {
+          if (this.bowlFull || this.cardOpen) return;
+          Sound.pop();
+          this.cardOpen = true;
+          this.renderScene();
+        });
+
+        const btnMic = document.getElementById('btn-mic');
+        if (btnMic) btnMic.addEventListener('click', () => this.toggleMic());
+
+        const btnOk = document.getElementById('btn-judge-ok');
+        if (btnOk) btnOk.addEventListener('click', () => this.judge(true));
+
+        const btnNo = document.getElementById('btn-judge-no');
+        if (btnNo) btnNo.addEventListener('click', () => this.judge(false));
+      },
+
+      toggleMic() {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          showToast('呢部裝置未支援語音辨識，請用「✅ 讀啱 / ❌ 讀錯」掣！', 2600);
+          return;
+        }
+        if (this.listening) {
+          this.stopMic();
+          this.renderScene();
+          return;
+        }
+        try {
+          this.recognition = new SpeechRec();
+          this.recognition.lang = 'zh-HK';
+          this.recognition.interimResults = false;
+          this.recognition.maxAlternatives = 3;
+
+          this.listening = true;
+          this.renderScene();
+
+          this.recognition.onresult = (event) => {
+            this.listening = false;
+            const target = this.currentCard.word;
+            const transcripts = Array.from(event.results[0]).map(r => r.transcript.trim());
+            const matched = transcripts.some(t => t.includes(target) || target.includes(t));
+            if (matched) {
+              this.judge(true);
+            } else {
+              showToast(`聽到「${transcripts[0]}」，請再試一次或由老師判斷！`, 2400);
+              this.judge(false);
+            }
+          };
+          this.recognition.onerror = () => {
+            this.listening = false;
+            this.renderScene();
+            showToast('聽唔清楚，請再試或用「✅ 讀啱 / ❌ 讀錯」', 2200);
+          };
+          this.recognition.onend = () => {
+            if (this.listening) {
+              this.listening = false;
+              this.renderScene();
+            }
+          };
+          this.recognition.start();
+        } catch (e) {
+          this.listening = false;
+          this.renderScene();
+        }
+      },
+
+      stopMic() {
+        this.listening = false;
+        if (this.recognition) {
+          try { this.recognition.abort(); } catch (e) {}
+          this.recognition = null;
+        }
+      },
+
+      judge(isCorrect) {
+        this.stopMic();
+        this.cardOpen = false;
+        if (isCorrect) {
+          Sound.correct();
+          this.bowlFull = true;
+          this.catMood = 'happy';
+          this.trial += 1;
+          this.renderScene();
+          this.schedule(() => {
+            this.nextTrial();
+          }, 1850);
+        } else {
+          Sound.wrong();
+          this.bowlFull = false;
+          this.catMood = 'sad';
+          showToast('😿 貓仔未有糧食，再試一次讀 /m/ 音！');
+          this.renderScene();
+          this.schedule(() => {
+            if (!this.bowlFull && !this.cardOpen) {
+              this.catMood = 'idle';
+              this.renderScene();
+            }
+          }, 1500);
+        }
+      }
+    };
+
+    /*************************************************************************
+     * 8. MINI GAME 3: 一齊嚟晾衫 (Speech /f/ in Cantonese)
+     *    - Realistic garments ON HANGERS hooked directly onto the rack bar
+     *    - Direct clickable laundry basket on the grass to trigger each trial
+     *************************************************************************/
+    const HangClothesGame = {
+      TOTAL_TRIALS: 5,
+      ROLES: ['father', 'mother', 'brother'],
+      GARMENTS: ['pants', 'shirt', 'dress', 'shorts', 'jacket'],
+      STIMULI: {
+        lv0: [
+          { word: '褲', jyutping: 'fu3' }
+        ],
+        lv1: [
+          { word: '飛', jyutping: 'fei1' },
+          { word: '褲', jyutping: 'fu3' },
+          { word: '風', jyutping: 'fung1' },
+          { word: '花', jyutping: 'faa1' },
+          { word: '火', jyutping: 'fo2' },
+          { word: '飯', jyutping: 'faan6' },
+          { word: '啡', jyutping: 'fe1' },
+          { word: '吠', jyutping: 'fai6' },
+          { word: '返', jyutping: 'faan1' },
+          { word: '房', jyutping: 'fong2' }
+        ],
+        lv2: [
+          { word: '飛機', jyutping: 'fei1 gei1' },
+          { word: '肥豬', jyutping: 'fei4 zyu1' },
+          { word: '食飯', jyutping: 'sik6 faan6' },
+          { word: '啡色', jyutping: 'fe1 sik1' },
+          { word: '頭髮', jyutping: 'tau4 faat3' },
+          { word: '火箭', jyutping: 'fo2 zin3' },
+          { word: '著褲', jyutping: 'zoek3 fu3' },
+          { word: '花朵', jyutping: 'faa1 do2' },
+          { word: '瞓覺', jyutping: 'fan3 gaau3' }
+        ],
+        lv3: [
+          { word: '我掛褲', jyutping: 'ngo5 gwaa3 fu3' },
+          { word: '我掛飛', jyutping: 'ngo5 gwaa3 fei1' },
+          { word: '我掛花', jyutping: 'ngo5 gwaa3 faa1' },
+          { word: '我掛風', jyutping: 'ngo5 gwaa3 fung1' },
+          { word: '我掛火', jyutping: 'ngo5 gwaa3 fo2' },
+          { word: '我掛飛機', jyutping: 'ngo5 gwaa3 fei1 gei1' },
+          { word: '我掛肥豬', jyutping: 'ngo5 gwaa3 fei4 zyu1' },
+          { word: '我掛火箭', jyutping: 'ngo5 gwaa3 fo2 zin3' }
+        ]
+      },
+
+      container: null,
+      role: 'mother',
+      level: 'lv0',
+      showJyutping: true,
+      hungItems: [],
+      trial: 0,
+      deck: [],
+      currentCard: null,
+      currentGarment: 'pants',
+      charMood: 'idle',
+      cardOpen: false,
+      basketShake: false,
+      listening: false,
+      recognition: null,
+      timers: [],
+
+      schedule(fn, ms) {
+        const id = setTimeout(() => {
+          this.timers = this.timers.filter(t => t !== id);
+          fn();
+        }, ms);
+        this.timers.push(id);
+        return id;
+      },
+
+      cleanup() {
+        this.timers.forEach(clearTimeout);
+        this.timers = [];
+        this.stopMic();
+        this.charMood = 'idle';
+        this.cardOpen = false;
+        this.basketShake = false;
+      },
+
+      mount(container) {
+        this.cleanup();
+        this.container = container;
+        this.renderSetup();
+      },
+
+      renderSetup() {
+        this.container.innerHTML = `
+          <div class="flex-1 flex flex-col items-center justify-center max-w-2xl mx-auto w-full anim-pop">
+            <div class="bg-paper rounded-[2rem] border-2 border-[#EEDCC0] shadow-md p-6 sm:p-8 w-full text-center">
+              <div class="text-5xl mb-2">👖</div>
+              <h2 class="text-3xl font-black text-inkSoft mb-6">一齊嚟晾衫</h2>
+
+              <p class="text-sm font-bold text-softBrown mb-3">揀邊個一齊晾衫：</p>
+              <div class="grid grid-cols-3 gap-3 sm:gap-5 mb-6">
+                ${this.ROLES.map(r => `
+                  <button data-role="${r}" class="role-pick-btn btn-soft rounded-3xl p-2 sm:p-3 border-4 flex items-center justify-center ${this.role === r ? 'bg-pastelButter border-[#F5C542] scale-105' : 'bg-paperWarm border-transparent'}" aria-label="${r}">
+                    ${Art.familyChar(r, 'idle', 88)}
+                  </button>
+                `).join('')}
+              </div>
+
+              <p class="text-sm font-bold text-softBrown mb-3">揀難度：</p>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
+                ${[
+                  { id: 'lv0', label: 'Lv 0', sub: '褲' },
+                  { id: 'lv1', label: 'Lv 1', sub: '單字' },
+                  { id: 'lv2', label: 'Lv 2', sub: '雙字詞' },
+                  { id: 'lv3', label: 'Lv 3', sub: '短句' }
+                ].map(lv => `
+                  <button data-level="${lv.id}" class="lv-btn btn-soft rounded-3xl py-3 border-4 flex flex-col items-center justify-center ${this.level === lv.id ? 'bg-pastelSky border-[#7CC0E8]' : 'bg-paperWarm border-transparent'}">
+                    <span class="font-black text-lg text-inkSoft">${lv.label}</span>
+                    <span class="text-xs font-bold text-softBrown">${lv.sub}</span>
+                  </button>
+                `).join('')}
+              </div>
+
+              <button id="hang-start" class="btn-soft w-full bg-peach border-2 border-[#E99E76] text-inkSoft font-black text-2xl py-4 rounded-3xl">
+                ▶️ 開始晾衫
+              </button>
+            </div>
+          </div>
+        `;
+
+        this.container.querySelectorAll('.role-pick-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            Sound.tap();
+            this.role = btn.dataset.role;
+            this.renderSetup();
+          });
+        });
+        this.container.querySelectorAll('.lv-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            Sound.tap();
+            this.level = btn.dataset.level;
+            this.renderSetup();
+          });
+        });
+        document.getElementById('hang-start').addEventListener('click', () => {
+          Sound.pop();
+          this.startGame();
+        });
+      },
+
+      startGame() {
+        this.trial = 0;
+        this.hungItems = [];
+        this.deck = this.level === 'lv0'
+          ? [...this.STIMULI.lv0]
+          : shuffleArray(this.STIMULI[this.level]);
+        this.nextTrial();
+      },
+
+      nextTrial() {
+        if (this.trial >= this.TOTAL_TRIALS) {
+          renderWinScreen(
+            this.container,
+            '全部衣物都晾好啦！',
+            '你嘅 /f/ 音讀得非常標準！',
+            () => this.startGame(),
+            () => App.showHub()
+          );
+          return;
+        }
+        this.stopMic();
+        this.charMood = 'idle';
+        this.cardOpen = false;
+        this.basketShake = false;
+        this.currentCard = this.deck[this.trial % this.deck.length];
+        this.currentGarment = this.level === 'lv0'
+          ? 'pants'
+          : this.GARMENTS[this.trial % this.GARMENTS.length];
+        this.renderScene();
+      },
+
+      renderScene() {
+        const stars = Array.from({ length: this.TOTAL_TRIALS }, (_, i) =>
+          `<span class="text-2xl ${i < this.trial ? 'scale-110' : 'opacity-25'} transition">⭐</span>`
+        ).join('');
+
+        this.container.innerHTML = `
+          <div class="flex-1 flex flex-col gap-4 max-w-4xl mx-auto w-full">
+            <!-- Top Progress & Jyutping Toggle -->
+            <div class="flex items-center justify-between bg-paper rounded-2xl px-4 py-2.5 border-2 border-[#EEDCC0]">
+              <div class="flex items-center gap-1">${stars}</div>
+              <button id="hang-jp-toggle" class="btn-soft bg-pastelSky border-2 border-[#A6D3EE] text-inkSoft font-bold px-3.5 py-1.5 rounded-xl text-sm">
+                粵拼：${this.showJyutping ? '開' : '關'}
+              </button>
+            </div>
+
+            <!-- Sunny Garden Scene -->
+            <div class="relative bg-gradient-to-b from-[#BAE6FD] via-[#E0F2FE] to-[#DCFCE7] rounded-[2rem] border-2 border-[#B3DAF2] shadow-md px-4 pt-6 pb-4 sm:px-7 min-h-[380px] flex flex-col justify-between overflow-hidden">
+              <!-- Sun & Clouds -->
+              <div class="absolute top-3 right-5 text-4xl sm:text-5xl anim-float pointer-events-none">☀️</div>
+              <div class="absolute top-4 left-6 text-3xl opacity-85 pointer-events-none">☁️</div>
+
+              <!-- Middle Area: Realistic Metal/Wood Clothes Rack + Family Character -->
+              <div class="relative z-10 flex flex-col sm:flex-row items-end justify-between gap-4 mt-8">
+                <!-- Realistic Standing Clothes Rack -->
+                <div class="relative flex-1 w-full pb-2">
+                  <!-- Horizontal hanging bar -->
+                  <div class="relative w-full h-3.5 bg-gradient-to-b from-[#A3A3A3] to-[#64748B] rounded-full shadow-md z-10">
+                    <!-- Left & Right end caps -->
+                    <div class="absolute -left-1.5 -top-0.5 w-4 h-4.5 rounded-full bg-[#475569]"></div>
+                    <div class="absolute -right-1.5 -top-0.5 w-4 h-4.5 rounded-full bg-[#475569]"></div>
+                  </div>
+
+                  <!-- Left & Right vertical support poles behind clothes -->
+                  <div class="absolute top-2 left-3 w-3 h-[146px] bg-gradient-to-r from-[#64748B] to-[#94A3B8] rounded-b-lg"></div>
+                  <div class="absolute top-2 right-3 w-3 h-[146px] bg-gradient-to-r from-[#64748B] to-[#94A3B8] rounded-b-lg"></div>
+
+                  <!-- Clothes Hanging Directly ON the Bar via Hanger Hooks -->
+                  <div class="relative z-20 grid grid-cols-5 gap-1 sm:gap-2 px-5 min-h-[126px] -mt-[14px]">
+                    ${Array.from({ length: this.TOTAL_TRIALS }, (_, i) => {
+                      const hung = this.hungItems[i];
+                      return `
+                        <div class="flex flex-col items-center justify-start pt-0.5">
+                          ${hung ? `
+                            <div class="anim-sway" style="animation-delay:${i * 0.25}s">
+                              ${Art.hangingGarment(hung, 72)}
+                            </div>
+                          ` : ''}
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+
+                  <!-- Bottom Rack Base Crossbar & Feet -->
+                  <div class="relative z-0 mx-1 h-2.5 bg-[#64748B] rounded-full opacity-80 shadow-sm"></div>
+                </div>
+
+                <!-- Selected Family Character Standing Beside the Rack -->
+                <div class="flex-shrink-0 flex flex-col items-center ${this.charMood === 'happy' ? 'anim-float' : (this.charMood === 'sad' ? 'anim-wiggle' : '')}">
+                  ${Art.familyChar(this.role, this.charMood, 138)}
+                </div>
+              </div>
+
+              <!-- Clickable Laundry Basket Directly on the Grass (No separate button!) -->
+              <div class="relative z-20 flex flex-col items-center mt-2">
+                <button id="btn-basket" class="focus:outline-none active:scale-95 transition transform hover:scale-105 ${this.basketShake ? 'anim-wiggle' : 'anim-float'}" aria-label="撳洗衣籃抽衣物晾衫">
+                  ${Art.laundryBasket(this.hungItems.length >= this.TOTAL_TRIALS, 156)}
+                </button>
+              </div>
+
+              <!-- Picture Card Modal Overlay -->
+              ${this.cardOpen ? `
+                <div class="fixed inset-0 z-50 bg-black/35 backdrop-blur-sm flex items-center justify-center p-4 pt-20">
+                  <div class="bg-paper rounded-[2rem] border-4 border-[#7CC0E8] shadow-2xl p-6 max-w-sm w-full flex flex-col items-center gap-4 anim-pop">
+                    <div class="w-full bg-paperWarm rounded-3xl p-5 border-2 border-[#EEDCC0] flex flex-col items-center">
+                      ${Art.stimulus(this.currentCard.word, 132)}
+                      <div class="text-4xl sm:text-5xl font-black text-inkSoft mt-2 tracking-wider text-center">${this.currentCard.word}</div>
+                      ${this.showJyutping ? `
+                        <div class="mt-2 text-lg font-bold text-[#1D5B8A] bg-pastelSky px-4 py-0.5 rounded-full border border-[#7CC0E8]">
+                          ${this.currentCard.jyutping}
+                        </div>
+                      ` : ''}
+                    </div>
+
+                    <button id="hang-btn-mic" class="btn-soft w-full py-3.5 rounded-2xl font-black text-lg flex items-center justify-center gap-2 border-2 ${this.listening ? 'bg-pink-400 text-white border-pink-500 anim-mic' : 'bg-pastelSky text-inkSoft border-[#A6D3EE]'}">
+                      <span>🎤</span>
+                      <span>${this.listening ? '聽緊你讀⋯⋯' : '撳呢度讀出來'}</span>
+                    </button>
+
+                    <div class="grid grid-cols-2 gap-3 w-full">
+                      <button id="hang-btn-ok" class="btn-soft bg-pastelMint border-2 border-[#7BC99A] text-inkSoft font-black text-lg py-3.5 rounded-2xl">
+                        ✅ 讀啱
+                      </button>
+                      <button id="hang-btn-no" class="btn-soft bg-pastelPink border-2 border-[#F49EB0] text-inkSoft font-black text-lg py-3.5 rounded-2xl">
+                        ❌ 讀錯
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+
+        document.getElementById('hang-jp-toggle').addEventListener('click', () => {
+          Sound.tap();
+          this.showJyutping = !this.showJyutping;
+          this.renderScene();
+        });
+
+        document.getElementById('btn-basket').addEventListener('click', () => {
+          if (this.cardOpen || this.hungItems.length >= this.TOTAL_TRIALS) return;
+          Sound.pop();
+          this.cardOpen = true;
+          this.renderScene();
+        });
+
+        const btnMic = document.getElementById('hang-btn-mic');
+        if (btnMic) btnMic.addEventListener('click', () => this.toggleMic());
+
+        const btnOk = document.getElementById('hang-btn-ok');
+        if (btnOk) btnOk.addEventListener('click', () => this.judge(true));
+
+        const btnNo = document.getElementById('hang-btn-no');
+        if (btnNo) btnNo.addEventListener('click', () => this.judge(false));
+      },
+
+      toggleMic() {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          showToast('呢部裝置未支援語音辨識，請用「✅ 讀啱 / ❌ 讀錯」掣！', 2600);
+          return;
+        }
+        if (this.listening) {
+          this.stopMic();
+          this.renderScene();
+          return;
+        }
+        try {
+          this.recognition = new SpeechRec();
+          this.recognition.lang = 'zh-HK';
+          this.recognition.interimResults = false;
+          this.recognition.maxAlternatives = 3;
+
+          this.listening = true;
+          this.renderScene();
+
+          this.recognition.onresult = (event) => {
+            this.listening = false;
+            const target = this.currentCard.word;
+            const transcripts = Array.from(event.results[0]).map(r => r.transcript.trim());
+            const matched = transcripts.some(t => t.includes(target) || target.includes(t));
+            if (matched) {
+              this.judge(true);
+            } else {
+              showToast(`聽到「${transcripts[0]}」，未掛到架，再試一次讀 /f/ 音！`, 2400);
+              this.judge(false);
+            }
+          };
+          this.recognition.onerror = () => {
+            this.listening = false;
+            this.renderScene();
+            showToast('聽唔清楚，請再試或用「✅ 讀啱 / ❌ 讀錯」', 2200);
+          };
+          this.recognition.onend = () => {
+            if (this.listening) {
+              this.listening = false;
+              this.renderScene();
+            }
+          };
+          this.recognition.start();
+        } catch (e) {
+          this.listening = false;
+          this.renderScene();
+        }
+      },
+
+      stopMic() {
+        this.listening = false;
+        if (this.recognition) {
+          try { this.recognition.abort(); } catch (e) {}
+          this.recognition = null;
+        }
+      },
+
+      judge(isCorrect) {
+        this.stopMic();
+        this.cardOpen = false;
+        if (isCorrect) {
+          Sound.correct();
+          this.charMood = 'happy';
+          this.hungItems.push(this.currentGarment);
+          this.trial += 1;
+          showToast('✨ 掛好啦！讀得好好聽！', 1400);
+          this.renderScene();
+          this.schedule(() => {
+            this.nextTrial();
+          }, 1500);
+        } else {
+          Sound.wrong();
+          this.charMood = 'sad';
+          this.basketShake = true;
+          showToast('💦 未掛到呀，再試一次吹氣讀 /f/ 音！', 2000);
+          this.renderScene();
+          this.schedule(() => {
+            this.basketShake = false;
+            if (!this.cardOpen) {
+              this.charMood = 'idle';
+              this.renderScene();
+            }
+          }, 1400);
+        }
+      }
+    };
+
+    /*************************************************************************
+     * 9. MODULAR GAME REGISTRY
+     *************************************************************************/
+    const DOMAINS = [
+      { id: 'all', label: '全部', icon: '🌈', bg: 'bg-pastelButter', border: 'border-[#F3DC86]' },
+      { id: 'language', label: '語言', icon: '💬', bg: 'bg-pastelMint', border: 'border-[#9AD8B4]' },
+      { id: 'speech', label: '發音', icon: '🗣️', bg: 'bg-pastelPink', border: 'border-[#F4A6B8]' },
+      { id: 'oral', label: '口肌', icon: '👄', bg: 'bg-pastelSky', border: 'border-[#A6D3EE]' },
+      { id: 'voice', label: '聲線', icon: '🎵', bg: 'bg-pastelLavender', border: 'border-[#C8B6EA]' }
+    ];
+
+    const GAMES = [
+      {
+        id: 'restaurant',
+        domain: 'language',
+        domainLabel: '語言',
+        title: '開心小餐廳',
+        subtitle: '2-3 步排序（首先 / 跟住 / 最後）',
+        icon: '🍔',
+        cardBg: 'bg-pastelMint/60',
+        border: 'border-[#9AD8B4]',
+        ready: true,
+        module: RestaurantGame
+      },
+      {
+        id: 'feeding_cat',
+        domain: 'speech',
+        domainLabel: '發音',
+        title: '餵貓仔',
+        subtitle: '粵語 /m/ 聲母發音訓練',
+        icon: '🐱',
+        cardBg: 'bg-pastelPink/60',
+        border: 'border-[#F4A6B8]',
+        ready: true,
+        module: CatGame
+      },
+      {
+        id: 'hang_clothes',
+        domain: 'speech',
+        domainLabel: '發音',
+        title: '一齊嚟晾衫',
+        subtitle: '粵語 /f/ 聲母發音訓練',
+        icon: '👖',
+        cardBg: 'bg-pastelSky/65',
+        border: 'border-[#7CC0E8]',
+        ready: true,
+        module: HangClothesGame
+      }
+    ];
+
+    /*************************************************************************
+     * 10. MAIN APP CONTROLLER (Hub + Filter Tabs + Routing)
+     *************************************************************************/
+    const App = {
+      root: null,
+      activeFilter: 'all',
+
+      init() {
+        this.root = document.getElementById('app-root');
+
+        document.getElementById('btn-home').addEventListener('click', () => {
+          Sound.tap();
+          this.showHub();
+        });
+        document.getElementById('btn-back-hub').addEventListener('click', () => {
+          Sound.tap();
+          this.showHub();
+        });
+        document.getElementById('btn-refresh').addEventListener('click', () => {
+          Sound.tap();
+          showToast('🔄 正在更新至最新版本⋯⋯', 1200);
+          setTimeout(() => {
+            window.location.replace(window.location.pathname + '?v=' + Date.now());
+          }, 300);
+        });
+        document.getElementById('btn-mute').addEventListener('click', () => {
+          Sound.muted = !Sound.muted;
+          document.getElementById('mute-icon').textContent = Sound.muted ? '🔇' : '🔊';
+          showToast(Sound.muted ? '🔇 已靜音' : '🔊 已開啟聲音', 1200);
+        });
+
+        this.showHub();
+      },
+
+      showHub() {
+        RestaurantGame.cleanup();
+        CatGame.cleanup();
+        HangClothesGame.cleanup();
+        document.getElementById('btn-back-hub').classList.add('hidden');
+
+        const visibleGames = this.activeFilter === 'all'
+          ? GAMES
+          : GAMES.filter(g => g.domain === this.activeFilter);
+
+        this.root.innerHTML = `
+          <div class="flex flex-col gap-6 anim-pop">
+            <div class="bg-paper rounded-[2rem] border-2 border-[#EEDCC0] p-5 sm:p-6 shadow-sm text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div>
+                <h2 class="text-2xl sm:text-3xl font-black text-inkSoft">歡迎來到遊戲樂園 👋</h2>
+                <p class="text-softBrown font-bold mt-1">撳一下你想玩嘅遊戲，一齊練習啦！</p>
+              </div>
+              <div class="text-5xl anim-float">🌟</div>
+            </div>
+
+            <div class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">
+              ${DOMAINS.map(d => `
+                <button data-filter="${d.id}" class="filter-tab btn-soft flex-shrink-0 px-5 py-2.5 rounded-2xl border-2 font-black text-base flex items-center gap-1.5 ${this.activeFilter === d.id ? `${d.bg} ${d.border} scale-105` : 'bg-paper border-[#EEDCC0] text-softBrown'}">
+                  <span>${d.icon}</span><span>${d.label}</span>
+                </button>
+              `).join('')}
+            </div>
+
+            ${visibleGames.length > 0 ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                ${visibleGames.map(game => `
+                  <button data-game="${game.id}" class="game-card btn-soft ${game.cardBg} border-4 ${game.border} rounded-[2rem] p-6 text-left flex items-center gap-5 w-full">
+                    <div class="w-24 h-24 rounded-3xl bg-white/85 flex items-center justify-center text-6xl shadow-sm flex-shrink-0">
+                      ${game.icon}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <span class="inline-block bg-white/90 text-inkSoft text-xs font-black px-3 py-1 rounded-full mb-1.5 shadow-sm">
+                        ${game.domainLabel}
+                      </span>
+                      <h3 class="text-2xl sm:text-3xl font-black text-inkSoft leading-tight">${game.title}</h3>
+                      <p class="text-sm sm:text-base font-bold text-softBrown mt-1">${game.subtitle}</p>
+                    </div>
+                  </button>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="bg-paper rounded-[2rem] border-2 border-dashed border-[#E0CEB2] p-10 text-center">
+                <div class="text-5xl mb-3">🧸</div>
+                <p class="text-xl font-black text-inkSoft">新遊戲籌備中，敬請期待！</p>
+                <p class="text-sm font-bold text-softBrown mt-1">可以隨時於 GAMES 清單加入更多小遊戲。</p>
+              </div>
+            `}
+          </div>
+        `;
+
+        this.root.querySelectorAll('.filter-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            Sound.tap();
+            this.activeFilter = btn.dataset.filter;
+            this.showHub();
+          });
+        });
+
+        this.root.querySelectorAll('.game-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            Sound.pop();
+            const game = GAMES.find(g => g.id === btn.dataset.game);
+            if (game && game.module) {
+              document.getElementById('btn-back-hub').classList.remove('hidden');
+              game.module.mount(this.root);
+            }
+          });
+        });
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => App.init());
+  </script>
+</body>
+</html>
